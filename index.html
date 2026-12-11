@@ -112,33 +112,54 @@
     background:linear-gradient(135deg,rgba(14,165,233,.32),rgba(139,92,246,.36));
     border-color:#7dd3fc;color:#fff;box-shadow:0 0 12px rgba(56,189,248,.25);
   }
+  .p-chip.auto-btn{
+    background:linear-gradient(135deg,rgba(245,158,11,.28),rgba(234,88,12,.38));
+    border-color:#fbbf24;color:#fef3c7;box-shadow:0 0 12px rgba(245,158,11,.3);
+  }
   .knobs-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
   .knob-cell{
-    background:linear-gradient(180deg,rgba(17,24,39,.78),rgba(9,13,24,.90));
-    border:1px solid rgba(255,255,255,.08);border-radius:12px;
+    background:linear-gradient(180deg,rgba(15,23,42,.86),rgba(7,10,19,.95));
+    border:1px solid rgba(255,255,255,.09);border-radius:12px;
     padding:6px 4px;display:flex;flex-direction:column;align-items:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 4px 10px rgba(0,0,0,.5);
     touch-action:none;
   }
-  .knob-cell.vocal-card{border-color:rgba(34,197,94,.32)}
+  .knob-cell.vocal-card{border-color:rgba(34,197,94,.42);background:linear-gradient(180deg,rgba(14,32,26,.85),rgba(7,15,14,.95))}
   .knob-ring{
-    width:52px;height:52px;border-radius:50%;position:relative;
+    width:56px;height:56px;border-radius:50%;position:relative;
     display:flex;align-items:center;justify-content:center;
-    background:conic-gradient(from 225deg,#38bdf8 0deg,#a855f7 var(--deg,135deg),rgba(30,41,59,.85) var(--deg,135deg) 270deg,transparent 270deg);
-    box-shadow:0 4px 12px rgba(0,0,0,.75);
+    background:
+      repeating-conic-gradient(from 225deg,rgba(148,163,184,.35) 0deg 2deg,transparent 2deg 18deg),
+      conic-gradient(from 225deg,#38bdf8 0deg,#a855f7 var(--deg,135deg),rgba(15,23,42,.95) var(--deg,135deg) 270deg,transparent 270deg);
+    box-shadow:0 6px 14px rgba(0,0,0,.85),inset 0 0 4px rgba(0,0,0,.9);
   }
   .knob-cell.vocal-card .knob-ring{
-    background:conic-gradient(from 225deg,#22c55e 0deg,#38bdf8 var(--deg,135deg),rgba(30,41,59,.85) var(--deg,135deg) 270deg,transparent 270deg);
+    background:
+      repeating-conic-gradient(from 225deg,rgba(74,222,128,.4) 0deg 2deg,transparent 2deg 18deg),
+      conic-gradient(from 225deg,#22c55e 0deg,#38bdf8 var(--deg,135deg),rgba(15,23,42,.95) var(--deg,135deg) 270deg,transparent 270deg);
   }
   .knob-cap{
-    width:40px;height:40px;border-radius:50%;
-    background:radial-gradient(circle at 30% 25%,#1e293b,#0b0f19 80%);
-    border:1.5px solid rgba(148,163,184,.28);
+    width:42px;height:42px;border-radius:50%;position:relative;
+    background:
+      radial-gradient(circle at 32% 28%,#475569 0%,#1e293b 45%,#090d16 100%);
+    border:2px solid #0f172a;
+    outline:1px solid rgba(255,255,255,.18);
     display:flex;align-items:center;justify-content:center;
-    font-family:monospace;font-size:10.5px;font-weight:800;color:#f8fafc;
-    box-shadow:inset 0 2px 4px rgba(255,255,255,.14);
+    font-family:monospace;font-size:10px;font-weight:900;color:#f8fafc;
+    text-shadow:0 1px 2px #000;
+    box-shadow:0 4px 8px rgba(0,0,0,.9),inset 0 2px 3px rgba(255,255,255,.25);
   }
-  .knob-title{font-size:9.5px;font-weight:800;letter-spacing:.4px;color:#e2e8f0;margin-top:4px;text-transform:uppercase;text-align:center}
+  .knob-cap::after{
+    content:'';position:absolute;top:3px;left:50%;
+    width:2.5px;height:8px;border-radius:2px;
+    background:#38bdf8;box-shadow:0 0 6px #38bdf8;
+    transform-origin:50% 16px;
+    transform:translateX(-50%) rotate(calc(var(--deg,135deg) - 135deg));
+  }
+  .knob-cell.vocal-card .knob-cap::after{background:#4ade80;box-shadow:0 0 6px #4ade80}
+  .knob-title{font-size:9px;font-weight:800;letter-spacing:.5px;color:#e2e8f0;margin-top:4px;text-transform:uppercase;text-align:center}
   .knob-sub{font-size:7.5px;color:#94a3b8;margin-top:1px;text-align:center}
+                     
   .export-btn{
     width:100%;padding:11px;border-radius:12px;
     border:1px solid rgba(125,211,252,.6);
@@ -210,12 +231,13 @@
       <button class="t-btn ab-hold" id="abBtn">A/B</button>
     </div>
 
-    <div class="presets">
-      <button class="p-chip active" onclick="setPreset('club',this)">Рок-клуб</button>
-      <button class="p-chip" onclick="setPreset('rehearsal',this)">Реп-точка</button>
-      <button class="p-chip" onclick="setPreset('metal',this)">Драйв</button>
-      <button class="p-chip" onclick="setPreset('arena',this)">Арена</button>
-    </div>
+        <div class="presets">
+      <button class="p-chip auto-btn" id="autoBtn" onclick="runAutoMaster(this)">⚡ Авто</button>
+      <button class="p-chip active" onclick="setPreset('band',this)">Живой бэнд</button>
+      <button class="p-chip" onclick="setPreset('stream',this)">Стриминг Pro</button>
+      <button class="p-chip" onclick="setPreset('rock',this)">Плотный рок</button>
+        </div>
+   
   </div>
 
   <div class="right-col">
@@ -325,9 +347,10 @@ function buildGraph(context, sourceNode, destNode) {
   voxLP.type = 'lowpass'; voxLP.frequency.value = 4200; voxLP.Q.value = 0.7;
   const voxPresence = context.createBiquadFilter();
   voxPresence.type = 'peaking'; voxPresence.frequency.value = 2650; voxPresence.Q.value = 1.1;
-  const voxComp = context.createDynamicsCompressor();
-  voxComp.threshold.value = -16; voxComp.knee.value = 10; voxComp.ratio.value = 2.0;
-  voxComp.attack.value = 0.032; voxComp.release.value = 0.14;
+    const voxComp = context.createDynamicsCompressor();
+  voxComp.threshold.value = -11; voxComp.knee.value = 14; voxComp.ratio.value = 1.45;
+  voxComp.attack.value = 0.038; voxComp.release.value = 0.16;
+          
   const voxGain = context.createGain();
 
   // 2. ЖИВАЯ БОЧКА И МОНО-БАС (до 135 Гц строго в центр)
@@ -350,12 +373,13 @@ function buildGraph(context, sourceNode, destNode) {
   const sideClean = context.createGain();
 
   // 4. ЛАМПОВЫЙ ПЕРЕГРУЗ ГИТАР (только в Side, мимо вокала!)
-  const gtrHP = context.createBiquadFilter();
-  gtrHP.type = 'highpass'; gtrHP.frequency.value = 280;
+    const gtrHP = context.createBiquadFilter();
+  gtrHP.type = 'highpass'; gtrHP.frequency.value = 360;
   const gtrLP = context.createBiquadFilter();
-  gtrLP.type = 'lowpass'; gtrLP.frequency.value = 7600;
+  gtrLP.type = 'lowpass'; gtrLP.frequency.value = 8200;
   const gtrSand = context.createBiquadFilter();
-  gtrSand.type = 'peaking'; gtrSand.frequency.value = 4700; gtrSand.Q.value = 1.3;
+  gtrSand.type = 'peaking'; gtrSand.frequency.value = 5200; gtrSand.Q.value = 1.2;
+          
   const gtrTube = context.createWaveShaper();
   gtrTube.curve = makeTubeCurve(0.5);
   gtrTube.oversample = '4x';
@@ -503,16 +527,63 @@ document.querySelectorAll('.knob-cell').forEach(cell => {
 
 function setPreset(name, btn) {
   document.querySelectorAll('.p-chip').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  if (btn) btn.classList.add('active');
   const presets = {
-    club:      { punch: 0.62, tube: 0.50, debox: 0.55, vocal: 0.72, air: 0.45, room: 0.32, stereo: 0.52, loud: 0.55 },
-    rehearsal: { punch: 0.72, tube: 0.60, debox: 0.65, vocal: 0.78, air: 0.52, room: 0.48, stereo: 0.60, loud: 0.60 },
-    metal:     { punch: 0.80, tube: 0.75, debox: 0.70, vocal: 0.82, air: 0.65, room: 0.25, stereo: 0.70, loud: 0.68 },
-    arena:     { punch: 0.68, tube: 0.55, debox: 0.50, vocal: 0.75, air: 0.58, room: 0.62, stereo: 0.68, loud: 0.58 }
+    band:   { punch: 0.62, tube: 0.45, debox: 0.55, vocal: 0.72, air: 0.46, room: 0.34, stereo: 0.52, loud: 0.54 },
+    stream: { punch: 0.58, tube: 0.38, debox: 0.60, vocal: 0.76, air: 0.48, room: 0.24, stereo: 0.50, loud: 0.64 },
+    rock:   { punch: 0.76, tube: 0.68, debox: 0.68, vocal: 0.80, air: 0.60, room: 0.28, stereo: 0.66, loud: 0.66 }
   };
-  Object.assign(state, presets[name]);
+  if (presets[name]) Object.assign(state, presets[name]);
   renderKnobs();
 }
+
+async function runAutoMaster(btn) {
+  document.querySelectorAll('.p-chip').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  if (!audioBuffer) {
+    statusEl.textContent = 'Сначала загрузи трек, чтобы Авто-Мастер проанализировал звук!';
+    return;
+  }
+
+  statusEl.textContent = '⚡ Анализ частот и вокала...';
+  await new Promise(r => setTimeout(r, 40));
+
+  const ch0 = audioBuffer.getChannelData(0);
+  const step = Math.max(1, Math.floor(ch0.length / 60000));
+  let sumSq = 0, peak = 0, count = 0;
+
+  for (let i = 0; i < ch0.length; i += step) {
+    const v = Math.abs(ch0[i]);
+    if (v > peak) peak = v;
+    sumSq += ch0[i] * ch0[i];
+    count++;
+  }
+
+  const rms = Math.sqrt(sumSq / (count || 1)) || 0.01;
+  const crestFactor = peak / rms;
+  const rmsDb = 20 * Math.log10(rms);
+
+  const targetLoud = Math.min(0.75, Math.max(0.42, (-11.5 - rmsDb) / 16));
+  const isDynamic = crestFactor > 4.2;
+
+  state.punch  = isDynamic ? 0.66 : 0.48;
+  state.tube   = isDynamic ? 0.48 : 0.32;
+  state.debox  = 0.62;
+  state.vocal  = 0.78;
+  state.air    = 0.50;
+  state.room   = isDynamic ? 0.26 : 0.36;
+  state.stereo = 0.54;
+  state.loud   = +targetLoud.toFixed(2);
+
+  ceilingDb = -1.0;
+  document.getElementById('ceilBtn').textContent = 'LIM: -1.0 dBTP';
+
+  if (bypass) toggleBypass();
+  renderKnobs();
+  statusEl.textContent = '⚡ Авто-Мастер настроен под трек (RMS ' + rmsDb.toFixed(1) + ' dB)';
+     }
+                        
 
 function toggleCeiling() {
   ceilingDb = ceilingDb === -1.0 ? -0.3 : -1.0;
