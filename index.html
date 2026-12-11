@@ -506,11 +506,15 @@ async function exportMaster() {
     statusEl.textContent = 'Рендер мастера...';
     await new Promise(r => setTimeout(r, 50));
 
+    
+          const targetRate = 44100;
+    const targetLen = Math.ceil(audioBuffer.duration * targetRate);
     const offCtx = new OfflineAudioContext(
       audioBuffer.numberOfChannels,
-      audioBuffer.length,
-      audioBuffer.sampleRate
+      targetLen,
+      targetRate
     );
+    
     const src = offCtx.createBufferSource();
     src.buffer = audioBuffer;
 
@@ -530,20 +534,18 @@ async function exportMaster() {
     const share = window.Capacitor?.Plugins?.Share;
 
     if (fs) {
-      statusEl.textContent = 'Подготовка файла...';
-      const base64Data = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result.split(',')[1]);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      });
+            statusEl.textContent = 'Сохранение...';
+      const bytes = new Uint8Array(wavBuf);
+      const chunk = 3 * 16384;
+      await fs.writeFile({ path: outName, data: '', directory: 'CACHE' });
 
-      statusEl.textContent = 'Сохранение...';
-      await fs.writeFile({
-        path: outName,
-        data: base64Data,
-        directory: 'CACHE'
-      });
+      for (let i = 0; i < bytes.length; i += chunk) {
+        const sub = bytes.subarray(i, i + chunk);
+        let bin = '';
+        for (let j = 0; j < sub.length; j++) bin += String.fromCharCode(sub[j]);
+        await fs.appendFile({ path: outName, data: btoa(bin), directory: 'CACHE' });
+    }
+    
 
       const uriRes = await fs.getUri({
         path: outName,
