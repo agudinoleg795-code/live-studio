@@ -493,48 +493,65 @@
     return buffer;
   }
 
-  async function exportMaster() {
-    if (!audioBuffer) { statusEl.textContent = 'Сначала загрузите аудиофайл!'; return; }
-    statusEl.textContent = 'Рендер 24-Bit Studio WAV...';
+    async function exportMaster() {
+    try {
+      if (!audioBuffer) { statusEl.textContent = 'Сначала загрузите аудиофайл!'; return; }
+      statusEl.textContent = 'Рендер 24-Bit Studio WAV... Подождите 3-5 сек';
+      await new Promise(r => setTimeout(r, 60));
 
-    const offCtx = new OfflineAudioContext(audioBuffer.numberOfChannels, audioBuffer.length, audioBuffer.sampleRate);
-    const src = offCtx.createBufferSource();
-    src.buffer = audioBuffer;
+      const offCtx = new OfflineAudioContext(audioBuffer.numberOfChannels, audioBuffer.length, audioBuffer.sampleRate);
+      const src = offCtx.createBufferSource();
+      src.buffer = audioBuffer;
 
-    const wasBypass = bypass;
-    bypass = false;
-    const nodes = buildGraph(offCtx, src, offCtx.destination);
-    applyValues(nodes);
-    bypass = wasBypass;
+      const wasBypass = bypass;
+      bypass = false;
+      const nodes = buildGraph(offCtx, src, offCtx.destination);
+      applyValues(nodes);
+      bypass = wasBypass;
 
-    src.start(0);
-    const rendered = await offCtx.startRendering();
-    const wavBuf = bufferToWav24(rendered);
-    const outName = fileName + '_LIVE_24BIT.wav';
+      src.start(0);
+      const rendered = await offCtx.startRendering();
+      const wavBuf = bufferToWav24(rendered);
+      const outName = fileName + '_LIVE_24BIT.wav';
 
-    const fs = window.Capacitor?.Plugins?.Filesystem;
-    if (fs) {
-      const bytes = new Uint8Array(wavBuf);
-      let bin = '';
-      const chunk = 0x8000;
-      for (let i = 0; i < bytes.length; i += chunk) {
-        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      const fs = window.Capacitor?.Plugins?.Filesystem;
+      const share = window.Capacitor?.Plugins?.Share;
+
+      if (fs) {
+        statusEl.textContent = 'Запись файла в память...';
+        const bytes = new Uint8Array(wavBuf);
+        const chunkSize = 3 * 16384;
+        await fs.writeFile({ path: outName, data: '', directory: 'CACHE', recursive: true });
+
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          const slice = bytes.subarray(i, i + chunkSize);
+          let bin = '';
+          for (let j = 0; j < slice.length; j++) bin += String.fromCharCode(slice[j]);
+          await fs.appendFile({ path: outName, data: btoa(bin), directory: 'CACHE' });
+        }
+
+        const uriRes = await fs.getUri({ path: outName, directory: 'CACHE' });
+        statusEl.textContent = 'Готово! Выберите куда сохранить файл';
+
+        if (share) {
+          await share.share({
+            title: outName,
+            url: uriRes.uri,
+            dialogTitle: 'Сохранить или отправить 24-Bit WAV'
+          });
+        } else {
+          statusEl.textContent = 'Сохранено в кэш: ' + outName;
+        }
+      } else {
+        const blob = new Blob([wavBuf], { type: 'audio/wav' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = outName;
+        a.click();
+        statusEl.textContent = 'Скачано: ' + outName;
       }
-      const b64 = btoa(bin);
-      try {
-        await fs.writeFile({ path: 'Download/' + outName, data: b64, directory: 'EXTERNAL_STORAGE', recursive: true });
-        statusEl.textContent = 'Сохранено в Загрузки: ' + outName;
-      } catch (err) {
-        await fs.writeFile({ path: outName, data: b64, directory: 'DOCUMENTS', recursive: true });
-        statusEl.textContent = 'Сохранено в Документы: ' + outName;
-      }
-    } else {
-      const blob = new Blob([wavBuf], { type: 'audio/wav' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = outName;
-      a.click();
-      statusEl.textContent = 'Скачано: ' + outName;
+    } catch (err) {
+      statusEl.textContent = 'Ошибка экспорта: ' + (err?.message || err);
     }
   }
 </script>
