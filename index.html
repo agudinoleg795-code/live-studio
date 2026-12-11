@@ -199,14 +199,14 @@
   let bypass = false, audioBuffer = null, fileName = 'live_master';
   const state = { punch: 0.60, tube: 0.50, air: 0.45, room: 0.40 };
 
-  function makeTubeCurve(amount) {
-    const k = amount * 44;
+    function makeTubeCurve(amount) {
+    const k = amount * 68;
     const n = 44100;
     const curve = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const x = (i * 2) / n - 1;
-      const asym = x + 0.07 * amount * (x * x);
-      curve[i] = k === 0 ? x : Math.tanh(asym * (1 + k * 0.08)) / Math.tanh(1 + k * 0.08);
+      const asym = x + 0.14 * amount * (x * x) - 0.05 * amount * (x * x * x);
+      curve[i] = k === 0 ? x : Math.tanh(asym * (1 + k * 0.11)) / Math.tanh(1 + k * 0.11);
     }
     return curve;
   }
@@ -228,46 +228,61 @@
     const vocalClean = context.createGain();
     vocalClean.gain.value = 1.0;
 
+    // Живая бочка и саб-низ (с сохранением атаки колотушки)
     const kickLP = context.createBiquadFilter();
-    kickLP.type = 'lowpass'; kickLP.frequency.value = 110; kickLP.Q.value = 0.9;
+    kickLP.type = 'lowpass'; kickLP.frequency.value = 135; kickLP.Q.value = 0.95;
     const kickSub = context.createBiquadFilter();
-    kickSub.type = 'peaking'; kickSub.frequency.value = 58; kickSub.Q.value = 1.3;
+    kickSub.type = 'peaking'; kickSub.frequency.value = 56; kickSub.Q.value = 1.2;
+    const kickPunch = context.createBiquadFilter();
+    kickPunch.type = 'peaking'; kickPunch.frequency.value = 92; kickPunch.Q.value = 1.5;
     const kickComp = context.createDynamicsCompressor();
-    kickComp.threshold.value = -21; kickComp.knee.value = 3; kickComp.ratio.value = 9;
-    kickComp.attack.value = 0.020; kickComp.release.value = 0.085;
+    kickComp.threshold.value = -23; kickComp.knee.value = 2; kickComp.ratio.value = 10;
+    kickComp.attack.value = 0.032; kickComp.release.value = 0.075;
     const kickGain = context.createGain();
+
+    // Живой рычащий бас (струны и лады)
+    const bassBP = context.createBiquadFilter();
+    bassBP.type = 'bandpass'; bassBP.frequency.value = 780; bassBP.Q.value = 1.4;
+    const bassDrive = context.createWaveShaper();
+    bassDrive.curve = makeTubeCurve(0.65);
+    const bassGrowl = context.createGain();
 
     const sideClean = context.createGain();
     sideClean.gain.value = 0.85;
 
+    // Гитарный тракт с ламповым зерном и "песком"
     const gtrHP = context.createBiquadFilter();
-    gtrHP.type = 'highpass'; gtrHP.frequency.value = 320;
+    gtrHP.type = 'highpass'; gtrHP.frequency.value = 260;
     const gtrLP = context.createBiquadFilter();
-    gtrLP.type = 'lowpass'; gtrLP.frequency.value = 4500;
+    gtrLP.type = 'lowpass'; gtrLP.frequency.value = 7800;
+    const gtrSand = context.createBiquadFilter();
+    gtrSand.type = 'peaking'; gtrSand.frequency.value = 4800; gtrSand.Q.value = 1.35;
     const gtrTube = context.createWaveShaper();
     gtrTube.oversample = '4x';
     const gtrCab = context.createBiquadFilter();
-    gtrCab.type = 'peaking'; gtrCab.frequency.value = 1800; gtrCab.Q.value = 1.1;
+    gtrCab.type = 'peaking'; gtrCab.frequency.value = 1650; gtrCab.Q.value = 1.1;
     const gtrGain = context.createGain();
 
+    // Щелчок рабочего барабана и воздух тарелок
     const snareSnap = context.createBiquadFilter();
-    snareSnap.type = 'peaking'; snareSnap.frequency.value = 2400; snareSnap.Q.value = 1.5;
+    snareSnap.type = 'peaking'; snareSnap.frequency.value = 3400; snareSnap.Q.value = 1.7;
     const cymAir = context.createBiquadFilter();
-    cymAir.type = 'highshelf'; cymAir.frequency.value = 8800;
+    cymAir.type = 'highshelf'; cymAir.frequency.value = 9200;
     const sideWidth = context.createGain();
 
-    const roomDelay = context.createDelay(0.2); roomDelay.delayTime.value = 0.021;
+    // Живая комната (репбаза / студийный рум)
+    const roomDelay = context.createDelay(0.2); roomDelay.delayTime.value = 0.024;
     const roomDamp = context.createBiquadFilter();
-    roomDamp.type = 'lowpass'; roomDamp.frequency.value = 3900;
+    roomDamp.type = 'lowpass'; roomDamp.frequency.value = 4600;
     const roomGain = context.createGain();
 
     const glueComp = context.createDynamicsCompressor();
-    glueComp.threshold.value = -13; glueComp.knee.value = 6; glueComp.ratio.value = 3.0;
-    glueComp.attack.value = 0.018; glueComp.release.value = 0.15;
+    glueComp.threshold.value = -14; glueComp.knee.value = 5; glueComp.ratio.value = 3.5;
+    glueComp.attack.value = 0.022; glueComp.release.value = 0.13;
 
     const limiter = context.createDynamicsCompressor();
-    limiter.threshold.value = -1.5; limiter.knee.value = 2; limiter.ratio.value = 20;
-    limiter.attack.value = 0.001; limiter.release.value = 0.09;
+    limiter.threshold.value = -1.2; limiter.knee.value = 1.5; limiter.ratio.value = 20;
+    limiter.attack.value = 0.001; limiter.release.value = 0.08;
 
     sourceNode.connect(dry); dry.connect(destNode);
 
@@ -276,14 +291,16 @@
     splitter.connect(sideIn, 0); splitter.connect(invR1, 1); invR1.connect(sideIn);
 
     midIn.connect(vocalClean); vocalClean.connect(midBus);
-    midIn.connect(kickLP); kickLP.connect(kickSub); kickSub.connect(kickComp);
-    kickComp.connect(kickGain); kickGain.connect(midBus);
+    midIn.connect(kickLP); kickLP.connect(kickSub); kickSub.connect(kickPunch);
+    kickPunch.connect(kickComp); kickComp.connect(kickGain); kickGain.connect(midBus);
+
+    midIn.connect(bassBP); bassBP.connect(bassDrive); bassDrive.connect(bassGrowl); bassGrowl.connect(midBus);
 
     sideIn.connect(sideClean); sideClean.connect(snareSnap); snareSnap.connect(cymAir);
     cymAir.connect(sideWidth); sideWidth.connect(sideBus);
 
-    sideIn.connect(gtrHP); gtrHP.connect(gtrLP); gtrLP.connect(gtrTube);
-    gtrTube.connect(gtrCab); gtrCab.connect(gtrGain); gtrGain.connect(sideBus);
+    sideIn.connect(gtrHP); gtrHP.connect(gtrLP); gtrLP.connect(gtrSand);
+    gtrSand.connect(gtrTube); gtrTube.connect(gtrCab); gtrCab.connect(gtrGain); gtrGain.connect(sideBus);
 
     sideIn.connect(roomDelay); roomDelay.connect(roomDamp);
     roomDamp.connect(roomGain); roomGain.connect(sideBus);
@@ -297,26 +314,30 @@
     msMerger.connect(glueComp); glueComp.connect(limiter);
     limiter.connect(wet); wet.connect(destNode);
 
-    return { dry, wet, kickSub, kickGain, snareSnap, gtrTube, gtrCab, gtrGain, cymAir, sideWidth, roomGain };
+    return { dry, wet, kickSub, kickPunch, kickGain, bassGrowl, snareSnap, gtrSand, gtrTube, gtrCab, gtrGain, cymAir, sideWidth, roomGain };
   }
 
   function applyValues(n) {
     n.kickSub.gain.value = state.punch * 6.5;
-    n.kickGain.gain.value = state.punch * 0.75;
-    n.snareSnap.gain.value = state.punch * 4.8;
+    n.kickPunch.gain.value = state.punch * 5.5;
+    n.kickGain.gain.value = state.punch * 0.85;
+    n.bassGrowl.gain.value = state.punch * 0.34;
+    n.snareSnap.gain.value = state.punch * 6.2;
 
     n.gtrTube.curve = makeTubeCurve(state.tube);
-    n.gtrCab.gain.value = state.tube * 4.5;
-    n.gtrGain.gain.value = state.tube * 0.55;
+    n.gtrSand.gain.value = state.tube * 6.8;
+    n.gtrCab.gain.value = state.tube * 4.8;
+    n.gtrGain.gain.value = state.tube * 0.68;
 
-    n.cymAir.gain.value = state.air * 6.8;
-    n.sideWidth.gain.value = 0.90 + state.air * 0.45;
+    n.cymAir.gain.value = state.air * 7.2;
+    n.sideWidth.gain.value = 0.92 + state.air * 0.48;
 
-    n.roomGain.gain.value = state.room * 0.48;
+    n.roomGain.gain.value = state.room * 0.55;
 
     n.dry.gain.value = bypass ? 1 : 0;
     n.wet.gain.value = bypass ? 0 : 1;
-  }
+    }
+    
       function renderKnobs() {
     const map = { punch: ['rPunch', 'vPunch'], tube: ['rTube', 'vTube'], air: ['rAir', 'vAir'], room: ['rRoom', 'vRoom'] };
     for (const k in map) {
