@@ -500,67 +500,78 @@ function bufferToWav24(abuffer) {
     }
     
 
-    async function exportMaster() {
-    try {
-      if (!audioBuffer) { statusEl.textContent = 'Сначала загрузите аудиофайл!'; return; }
-      statusEl.textContent = 'Рендер 24-Bit Studio WAV... Подождите 3-5 сек';
-      await new Promise(r => setTimeout(r, 60));
+async function exportMaster() {
+  try {
+    if (!audioBuffer) { statusEl.textContent = 'Сначала загрузите трек!'; return; }
+    statusEl.textContent = 'Рендер мастера...';
+    await new Promise(r => setTimeout(r, 50));
 
-      const offCtx = new OfflineAudioContext(audioBuffer.numberOfChannels, audioBuffer.length, audioBuffer.sampleRate);
-      const src = offCtx.createBufferSource();
-      src.buffer = audioBuffer;
+    const offCtx = new OfflineAudioContext(
+      audioBuffer.numberOfChannels,
+      audioBuffer.length,
+      audioBuffer.sampleRate
+    );
+    const src = offCtx.createBufferSource();
+    src.buffer = audioBuffer;
 
-      const wasBypass = bypass;
-      bypass = false;
-      const nodes = buildGraph(offCtx, src, offCtx.destination);
-      applyValues(nodes);
-      bypass = wasBypass;
+    const wasBypass = bypass;
+    bypass = false;
+    const nodes = buildGraph(offCtx, src);
+    applyValues(nodes);
+    bypass = wasBypass;
 
-      src.start(0);
-      const rendered = await offCtx.startRendering();
-      const wavBuf = bufferToWav24(rendered);
-      const outName = fileName + '_LIVE_24BIT.wav';
+    src.start(0);
+    const rendered = await offCtx.startRendering();
+    const wavBuf = bufferToWav24(rendered);
+    const outName = fileName + '_MASTER.wav';
+    const blob = new Blob([wavBuf], { type: 'audio/wav' });
 
-      const fs = window.Capacitor?.Plugins?.Filesystem;
-      const share = window.Capacitor?.Plugins?.Share;
+    const fs = window.Capacitor?.Plugins?.Filesystem;
+    const share = window.Capacitor?.Plugins?.Share;
 
-      if (fs) {
-        statusEl.textContent = 'Запись файла в память...';
-        const bytes = new Uint8Array(wavBuf);
-        const chunkSize = 3 * 16384;
-        await fs.writeFile({ path: outName, data: '', directory: 'CACHE', recursive: true });
+    if (fs) {
+      statusEl.textContent = 'Подготовка файла...';
+      const base64Data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
 
-        for (let i = 0; i < bytes.length; i += chunkSize) {
-          const slice = bytes.subarray(i, i + chunkSize);
-          let bin = '';
-          for (let j = 0; j < slice.length; j++) bin += String.fromCharCode(slice[j]);
-          await fs.appendFile({ path: outName, data: btoa(bin), directory: 'CACHE' });
-        }
+      statusEl.textContent = 'Сохранение...';
+      await fs.writeFile({
+        path: outName,
+        data: base64Data,
+        directory: 'CACHE'
+      });
 
-        const uriRes = await fs.getUri({ path: outName, directory: 'CACHE' });
-        statusEl.textContent = 'Готово! Выберите куда сохранить файл';
+      const uriRes = await fs.getUri({
+        path: outName,
+        directory: 'CACHE'
+      });
+      statusEl.textContent = 'Готово!';
 
-        if (share) {
-          await share.share({
-            title: outName,
-            url: uriRes.uri,
-            dialogTitle: 'Сохранить или отправить 24-Bit WAV'
-          });
-        } else {
-          statusEl.textContent = 'Сохранено в кэш: ' + outName;
-        }
+      if (share) {
+        await share.share({
+          title: outName,
+          url: uriRes.uri,
+          dialogTitle: 'Сохранить или отправить мастер'
+        });
       } else {
-        const blob = new Blob([wavBuf], { type: 'audio/wav' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = outName;
-        a.click();
-        statusEl.textContent = 'Скачано: ' + outName;
+        statusEl.textContent = 'Сохранено в кэш: ' + outName;
       }
-    } catch (err) {
-      statusEl.textContent = 'Ошибка экспорта: ' + (err?.message || err);
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = outName;
+      a.click();
+      statusEl.textContent = 'Скачано!';
     }
+  } catch (err) {
+    statusEl.textContent = 'Ошибка экспорта: ' + (err.message || err);
   }
+    }
+    
 </script>
 </body>
 </html>
