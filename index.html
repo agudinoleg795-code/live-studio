@@ -40,16 +40,13 @@
     box-shadow:0 0 10px #38bdf8,0 0 18px #8b5cf6;transition:.2s;
   }
   .led.off{background:#475569;box-shadow:none}
-
   .display{
     background:radial-gradient(circle at center,rgba(12,19,36,.92),rgba(4,7,14,.96));
     border:1px solid rgba(139,92,246,.38);border-radius:14px;padding:10px 12px;
     box-shadow:inset 0 2px 12px rgba(0,0,0,.85);
   }
   canvas#spec{width:100%;height:46px;display:block;border-radius:6px}
-  .bus-row{
-    display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;
-  }
+  .bus-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
   .bus{
     text-align:center;font-size:8.5px;font-weight:800;letter-spacing:1px;
     padding:4px 0;border-radius:5px;background:rgba(15,23,42,.85);
@@ -57,7 +54,6 @@
   }
   .bus.hit-c{color:#e0f2fe;border-color:#38bdf8;background:rgba(56,189,248,.24);box-shadow:0 0 10px rgba(56,189,248,.3)}
   .bus.hit-p{color:#f3e8ff;border-color:#a855f7;background:rgba(168,85,247,.24);box-shadow:0 0 10px rgba(168,85,247,.3)}
-
   .track-bar{margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06)}
   .track-name{
     font-size:12px;font-weight:700;color:#e2e8f0;text-align:center;
@@ -72,8 +68,7 @@
     -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
     background:#38bdf8;box-shadow:0 0 8px #38bdf8;border:2px solid #0f172a;
   }
-
-  .transport{display:grid;grid-template-columns:1fr 1.1fr 1.25fr;gap:7px}
+   .transport{display:grid;grid-template-columns:1fr 1.1fr 1.25fr;gap:7px}
   .t-btn{
     padding:10px 6px;border-radius:10px;border:1px solid rgba(255,255,255,.12);
     background:linear-gradient(180deg,rgba(30,41,59,.88),rgba(15,23,42,.95));
@@ -85,13 +80,8 @@
     background:linear-gradient(135deg,#0284c7,#6d28d9);
     border-color:rgba(125,211,252,.55);color:#fff;
   }
-  .t-btn.active-live{
-    border-color:#38bdf8;color:#7dd3fc;box-shadow:0 0 12px rgba(56,189,248,.22);
-  }
-  .t-btn.bypassed{
-    background:rgba(136,19,55,.72);border-color:#fb7185;color:#ffe4e6;
-  }
-
+  .t-btn.active-live{border-color:#38bdf8;color:#7dd3fc;box-shadow:0 0 12px rgba(56,189,248,.22)}
+  .t-btn.bypassed{background:rgba(136,19,55,.72);border-color:#fb7185;color:#ffe4e6}
   .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
   .p-chip{
     padding:7px 2px;border-radius:8px;border:1px solid rgba(255,255,255,.09);
@@ -102,10 +92,7 @@
     background:linear-gradient(135deg,rgba(14,165,233,.32),rgba(139,92,246,.36));
     border-color:#7dd3fc;color:#fff;box-shadow:0 0 12px rgba(56,189,248,.25);
   }
-
-  .knobs-grid{
-    display:grid;grid-template-columns:1fr 1fr;gap:8px;
-  }
+  .knobs-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .knob-cell{
     background:linear-gradient(180deg,rgba(17,24,39,.78),rgba(9,13,24,.90));
     border:1px solid rgba(255,255,255,.08);border-radius:14px;
@@ -126,12 +113,8 @@
     font-family:monospace;font-size:12px;font-weight:800;color:#f8fafc;
     box-shadow:inset 0 2px 4px rgba(255,255,255,.14);
   }
-  .knob-title{
-    font-size:10.5px;font-weight:800;letter-spacing:.6px;color:#e2e8f0;
-    margin-top:6px;text-transform:uppercase;
-  }
+  .knob-title{font-size:10.5px;font-weight:800;letter-spacing:.6px;color:#e2e8f0;margin-top:6px;text-transform:uppercase}
   .knob-sub{font-size:8.5px;color:#94a3b8;margin-top:1px}
-
   .export-btn{
     width:100%;padding:13px;border-radius:12px;
     border:1px solid rgba(125,211,252,.6);
@@ -140,25 +123,18 @@
     text-transform:uppercase;box-shadow:0 6px 20px rgba(56,189,248,.32);
   }
   .export-btn:active{transform:scale(.99)}
-  .foot-status{
-    text-align:center;font-size:10px;color:#94a3b8;letter-spacing:.4px;
-  }
+  .foot-status{text-align:center;font-size:10px;color:#94a3b8;letter-spacing:.4px}
 </style>
 </head>
 <body>
-
 <div class="rack">
   <div class="header">
     <div>
       <div class="logo-title">LIVE STUDIO</div>
-      <div class="logo-sub">Mid/Side 5-Bus Mastering Rack</div>
+      <div class="logo-sub">Vocal-Safe Mid/Side Rack</div>
     </div>
-    <div class="badge">
-      <div class="led" id="led"></div>
-      <span>24-BIT PRO</span>
-    </div>
+    <div class="badge"><div class="led" id="led"></div><span>24-BIT PRO</span></div>
   </div>
-
   <div class="display">
     <canvas id="spec" width="360" height="54"></canvas>
     <div class="bus-row">
@@ -176,20 +152,17 @@
       </div>
     </div>
   </div>
-
   <div class="transport">
     <button class="t-btn load" onclick="document.getElementById('fileIn').click()">+ Файл</button>
     <button class="t-btn" id="playBtn" onclick="togglePlay()">▶ Пуск</button>
     <button class="t-btn active-live" id="bypassBtn" onclick="toggleBypass()">● Мастер: ВКЛ</button>
   </div>
-
   <div class="presets">
     <button class="p-chip active" onclick="setPreset('club',this)">Рок-клуб</button>
     <button class="p-chip" onclick="setPreset('rehearsal',this)">Реп-точка</button>
     <button class="p-chip" onclick="setPreset('metal',this)">Драйв</button>
     <button class="p-chip" onclick="setPreset('arena',this)">Арена</button>
   </div>
-
   <div class="knobs-grid">
     <div class="knob-cell" data-key="punch">
       <div class="knob-ring" id="rPunch" style="--deg:162deg"><div class="knob-cap" id="vPunch">60%</div></div>
@@ -212,14 +185,12 @@
       <div class="knob-sub">Комната и плотность</div>
     </div>
   </div>
-
   <button class="export-btn" onclick="exportMaster()">Экспорт 24-Bit Studio WAV</button>
   <div class="foot-status" id="status">Потяните любую ручку вверх/вниз для настройки</div>
 </div>
-
 <input type="file" id="fileIn" accept="audio/*" style="display:none" onchange="loadFile(event)">
 <audio id="aud" crossorigin="anonymous"></audio>
-                                                                                                          <script>
+   <script>
   const aud = document.getElementById('aud');
   const statusEl = document.getElementById('status');
   const specCanvas = document.getElementById('spec');
@@ -229,12 +200,12 @@
   const state = { punch: 0.60, tube: 0.50, air: 0.45, room: 0.40 };
 
   function makeTubeCurve(amount) {
-    const k = amount * 46;
+    const k = amount * 44;
     const n = 44100;
     const curve = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const x = (i * 2) / n - 1;
-      const asym = x + 0.08 * amount * (x * x);
+      const asym = x + 0.07 * amount * (x * x);
       curve[i] = k === 0 ? x : Math.tanh(asym * (1 + k * 0.08)) / Math.tanh(1 + k * 0.08);
     }
     return curve;
@@ -243,10 +214,22 @@
   function buildGraph(context, sourceNode, destNode) {
     const dry = context.createGain();
     const wet = context.createGain();
-    const sumBus = context.createGain();
+
+    const splitter = context.createChannelSplitter(2);
+    const msMerger = context.createChannelMerger(2);
+    const midIn = context.createGain(); midIn.gain.value = 0.5;
+    const sideIn = context.createGain(); sideIn.gain.value = 0.5;
+    const invR1 = context.createGain(); invR1.gain.value = -0.5;
+    const invSideOut = context.createGain(); invSideOut.gain.value = -1;
+
+    const midBus = context.createGain();
+    const sideBus = context.createGain();
+
+    const vocalClean = context.createGain();
+    vocalClean.gain.value = 1.0;
 
     const kickLP = context.createBiquadFilter();
-    kickLP.type = 'lowpass'; kickLP.frequency.value = 112; kickLP.Q.value = 0.85;
+    kickLP.type = 'lowpass'; kickLP.frequency.value = 110; kickLP.Q.value = 0.9;
     const kickSub = context.createBiquadFilter();
     kickSub.type = 'peaking'; kickSub.frequency.value = 58; kickSub.Q.value = 1.3;
     const kickComp = context.createDynamicsCompressor();
@@ -254,116 +237,87 @@
     kickComp.attack.value = 0.020; kickComp.release.value = 0.085;
     const kickGain = context.createGain();
 
-    const snareBP = context.createBiquadFilter();
-    snareBP.type = 'bandpass'; snareBP.frequency.value = 195; snareBP.Q.value = 1.2;
-    const snareSnap = context.createBiquadFilter();
-    snareSnap.type = 'peaking'; snareSnap.frequency.value = 2400; snareSnap.Q.value = 1.6;
-    const snareComp = context.createDynamicsCompressor();
-    snareComp.threshold.value = -24; snareComp.knee.value = 3; snareComp.ratio.value = 12;
-    snareComp.attack.value = 0.009; snareComp.release.value = 0.065;
-    const snareGain = context.createGain();
+    const sideClean = context.createGain();
+    sideClean.gain.value = 0.85;
 
     const gtrHP = context.createBiquadFilter();
-    gtrHP.type = 'highpass'; gtrHP.frequency.value = 330;
+    gtrHP.type = 'highpass'; gtrHP.frequency.value = 320;
     const gtrLP = context.createBiquadFilter();
     gtrLP.type = 'lowpass'; gtrLP.frequency.value = 4500;
     const gtrTube = context.createWaveShaper();
     gtrTube.oversample = '4x';
     const gtrCab = context.createBiquadFilter();
-    gtrCab.type = 'peaking'; gtrCab.frequency.value = 1750; gtrCab.Q.value = 1.1;
+    gtrCab.type = 'peaking'; gtrCab.frequency.value = 1800; gtrCab.Q.value = 1.1;
     const gtrGain = context.createGain();
 
-    const cymHP = context.createBiquadFilter();
-    cymHP.type = 'highpass'; cymHP.frequency.value = 7000;
-    const deEss = context.createBiquadFilter();
-    deEss.type = 'peaking'; deEss.frequency.value = 7800; deEss.Q.value = 3.2; deEss.gain.value = -2.8;
+    const snareSnap = context.createBiquadFilter();
+    snareSnap.type = 'peaking'; snareSnap.frequency.value = 2400; snareSnap.Q.value = 1.5;
     const cymAir = context.createBiquadFilter();
-    cymAir.type = 'highshelf'; cymAir.frequency.value = 11000;
-    const cymGain = context.createGain();
+    cymAir.type = 'highshelf'; cymAir.frequency.value = 8800;
+    const sideWidth = context.createGain();
 
-    const mainClean = context.createBiquadFilter();
-    mainClean.type = 'peaking'; mainClean.frequency.value = 305; mainClean.Q.value = 1.6; mainClean.gain.value = -3.4;
-    const mainGain = context.createGain();
-
-    const rL = context.createDelay(0.2); rL.delayTime.value = 0.015;
-    const rR = context.createDelay(0.2); rR.delayTime.value = 0.027;
-    const rDamp = context.createBiquadFilter();
-    rDamp.type = 'lowpass'; rDamp.frequency.value = 4200;
-    const roomMerger = context.createChannelMerger(2);
+    const roomDelay = context.createDelay(0.2); roomDelay.delayTime.value = 0.021;
+    const roomDamp = context.createBiquadFilter();
+    roomDamp.type = 'lowpass'; roomDamp.frequency.value = 3900;
     const roomGain = context.createGain();
 
-    const splitter = context.createChannelSplitter(2);
-    const msMerger = context.createChannelMerger(2);
-    const midGain = context.createGain(); midGain.gain.value = 0.5;
-    const sideGain = context.createGain();
-    const invR = context.createGain(); invR.gain.value = -1;
-    const invSide = context.createGain(); invSide.gain.value = -1;
-
     const glueComp = context.createDynamicsCompressor();
-    glueComp.threshold.value = -12; glueComp.knee.value = 6; glueComp.ratio.value = 3.5;
-    glueComp.attack.value = 0.015; glueComp.release.value = 0.14;
+    glueComp.threshold.value = -13; glueComp.knee.value = 6; glueComp.ratio.value = 3.0;
+    glueComp.attack.value = 0.018; glueComp.release.value = 0.15;
 
     const limiter = context.createDynamicsCompressor();
     limiter.threshold.value = -1.5; limiter.knee.value = 2; limiter.ratio.value = 20;
     limiter.attack.value = 0.001; limiter.release.value = 0.09;
 
     sourceNode.connect(dry); dry.connect(destNode);
-    sourceNode.connect(mainClean); mainClean.connect(mainGain); mainGain.connect(sumBus);
 
-    sourceNode.connect(kickLP); kickLP.connect(kickSub); kickSub.connect(kickComp);
-    kickComp.connect(kickGain); kickGain.connect(sumBus);
+    sourceNode.connect(splitter);
+    splitter.connect(midIn, 0); splitter.connect(midIn, 1);
+    splitter.connect(sideIn, 0); splitter.connect(invR1, 1); invR1.connect(sideIn);
 
-    sourceNode.connect(snareBP); snareBP.connect(snareSnap); snareSnap.connect(snareComp);
-    snareComp.connect(snareGain); snareGain.connect(sumBus);
+    midIn.connect(vocalClean); vocalClean.connect(midBus);
+    midIn.connect(kickLP); kickLP.connect(kickSub); kickSub.connect(kickComp);
+    kickComp.connect(kickGain); kickGain.connect(midBus);
 
-    sourceNode.connect(gtrHP); gtrHP.connect(gtrLP); gtrLP.connect(gtrTube);
-    gtrTube.connect(gtrCab); gtrCab.connect(gtrGain); gtrGain.connect(sumBus);
+    sideIn.connect(sideClean); sideClean.connect(snareSnap); snareSnap.connect(cymAir);
+    cymAir.connect(sideWidth); sideWidth.connect(sideBus);
 
-    sourceNode.connect(cymHP); cymHP.connect(deEss); deEss.connect(cymAir);
-    cymAir.connect(cymGain); cymGain.connect(sumBus);
+    sideIn.connect(gtrHP); gtrHP.connect(gtrLP); gtrLP.connect(gtrTube);
+    gtrTube.connect(gtrCab); gtrCab.connect(gtrGain); gtrGain.connect(sideBus);
 
-    gtrGain.connect(rL); snareGain.connect(rR);
-    rL.connect(roomMerger, 0, 0); rR.connect(roomMerger, 0, 1);
-    roomMerger.connect(rDamp); rDamp.connect(roomGain); roomGain.connect(sumBus);
+    sideIn.connect(roomDelay); roomDelay.connect(roomDamp);
+    roomDamp.connect(roomGain); roomGain.connect(sideBus);
 
-    sumBus.connect(splitter);
-    splitter.connect(midGain, 0); splitter.connect(midGain, 1);
-    splitter.connect(sideGain, 0);
-    splitter.connect(invR, 1); invR.connect(sideGain);
+    midBus.connect(msMerger, 0, 0);
+    sideBus.connect(msMerger, 0, 0);
 
-    midGain.connect(msMerger, 0, 0);
-    sideGain.connect(msMerger, 0, 0);
-
-    midGain.connect(msMerger, 0, 1);
-    sideGain.connect(invSide); invSide.connect(msMerger, 0, 1);
+    midBus.connect(msMerger, 0, 1);
+    sideBus.connect(invSideOut); invSideOut.connect(msMerger, 0, 1);
 
     msMerger.connect(glueComp); glueComp.connect(limiter);
     limiter.connect(wet); wet.connect(destNode);
 
-    return { dry, wet, kickSub, kickGain, snareSnap, snareGain, gtrTube, gtrCab, gtrGain, cymAir, cymGain, roomGain, mainGain, sideGain };
+    return { dry, wet, kickSub, kickGain, snareSnap, gtrTube, gtrCab, gtrGain, cymAir, sideWidth, roomGain };
   }
 
   function applyValues(n) {
-    n.kickSub.gain.value = state.punch * 6.0;
-    n.kickGain.gain.value = state.punch * 0.70;
-    n.snareSnap.gain.value = state.punch * 5.0;
-    n.snareGain.gain.value = state.punch * 0.60;
+    n.kickSub.gain.value = state.punch * 6.5;
+    n.kickGain.gain.value = state.punch * 0.75;
+    n.snareSnap.gain.value = state.punch * 4.8;
 
     n.gtrTube.curve = makeTubeCurve(state.tube);
     n.gtrCab.gain.value = state.tube * 4.5;
-    n.gtrGain.gain.value = state.tube * 0.45;
+    n.gtrGain.gain.value = state.tube * 0.55;
 
-    n.cymAir.gain.value = state.air * 7.0;
-    n.cymGain.gain.value = state.air * 0.50;
-    n.sideGain.gain.value = 0.50 + state.air * 0.38;
+    n.cymAir.gain.value = state.air * 6.8;
+    n.sideWidth.gain.value = 0.90 + state.air * 0.45;
 
-    n.roomGain.gain.value = state.room * 0.58;
-    n.mainGain.gain.value = 0.90 + state.room * 0.22;
+    n.roomGain.gain.value = state.room * 0.48;
 
     n.dry.gain.value = bypass ? 1 : 0;
     n.wet.gain.value = bypass ? 0 : 1;
   }
-                                                                                                             function renderKnobs() {
+      function renderKnobs() {
     const map = { punch: ['rPunch', 'vPunch'], tube: ['rTube', 'vTube'], air: ['rAir', 'vAir'], room: ['rRoom', 'vRoom'] };
     for (const k in map) {
       const val = state[k];
@@ -441,7 +395,7 @@
     if (!f) return;
     fileName = f.name.replace(/\.[^/.]+$/, '');
     document.getElementById('trackTitle').textContent = f.name;
-    statusEl.textContent = 'Декодирование аудио в Mid/Side 5-шинный движок...';
+    statusEl.textContent = 'Vocal-Safe Mid/Side движок активен...';
 
     aud.src = URL.createObjectURL(f);
     initAudio();
@@ -451,7 +405,7 @@
 
     const arr = await f.arrayBuffer();
     audioBuffer = await ctx.decodeAudioData(arr);
-    statusEl.textContent = 'Готово • Потяните ручки вверх/вниз или нажмите Экспорт';
+    statusEl.textContent = 'Готово • Потяните ручки или нажмите Экспорт';
   }
 
   function togglePlay() {
@@ -586,4 +540,3 @@
 </script>
 </body>
 </html>
- 
