@@ -516,7 +516,7 @@ async function exportMaster() {
 
     const wasBypass = bypass;
     bypass = false;
-    const nodes = buildGraph(offCtx, src);
+    const nodes = buildGraph(offCtx, src, offCtx.destination);
     applyValues(nodes);
     bypass = wasBypass;
 
