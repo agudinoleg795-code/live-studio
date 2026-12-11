@@ -3,214 +3,239 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>LIVE STUDIO</title>
+<title>LIVE STUDIO PRO</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
   body{
-    margin:0;padding:12px;min-height:100vh;
-    background:radial-gradient(circle at top,#2b1d14 0%,#140d09 100%);
-    color:#f3e5d0;font-family:'Segoe UI',Roboto,sans-serif;
-    display:flex;flex-direction:column;align-items:center;
+    margin:0;padding:10px;min-height:100vh;
+    background:#04060b url('bg.png') center/cover no-repeat fixed;
+    color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    display:flex;align-items:center;justify-content:center;
   }
-  .amp{
-    width:100%;max-width:440px;
-    background:linear-gradient(180deg,#241811 0%,#1a110c 100%);
-    border:3px solid #5c3d28;border-radius:16px;
-    box-shadow:0 16px 40px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,215,160,.18);
-    padding:14px;position:relative;
+  .rack{
+    width:100%;max-width:420px;
+    background:linear-gradient(180deg,rgba(8,12,24,.78) 0%,rgba(5,8,16,.88) 100%);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border:1px solid rgba(56,189,248,.4);border-radius:22px;
+    box-shadow:0 24px 60px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.14);
+    padding:14px;display:flex;flex-direction:column;gap:10px;
   }
-  .grill{
-    background:repeating-linear-gradient(45deg,#18100b,#18100b 4px,#261911 4px,#261911 8px);
-    border:2px solid #4a301e;border-radius:10px;padding:12px 14px;
-    display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;
+  .header{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:2px 4px 8px;border-bottom:1px solid rgba(255,255,255,.08);
   }
-  .brand{
-    font-family:Georgia,serif;font-weight:900;font-size:22px;letter-spacing:2px;
-    color:#e6b86a;text-shadow:0 2px 4px #000;
+  .logo-title{
+    font-size:19px;font-weight:900;letter-spacing:3px;
+    background:linear-gradient(90deg,#e0f2fe 0%,#38bdf8 50%,#c084fc 100%);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
   }
-  .sub{font-size:10px;letter-spacing:2px;color:#a88763;text-transform:uppercase}
-  .jewel-wrap{display:flex;align-items:center;gap:8px;font-size:11px;color:#c9a679}
-  .jewel{
-    width:18px;height:18px;border-radius:50%;
-    background:radial-gradient(circle at 35% 35%,#ff7a3d,#8a1c00 70%,#380900);
-    border:2px solid #8c6a43;box-shadow:0 0 8px rgba(255,80,20,.4);
-    transition:.2s;
+  .logo-sub{font-size:9px;letter-spacing:1.8px;color:#94a3b8;text-transform:uppercase;margin-top:1px}
+  .badge{
+    display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:20px;
+    background:rgba(15,23,42,.9);border:1px solid rgba(56,189,248,.35);
+    font-size:9px;font-weight:800;letter-spacing:1.2px;color:#7dd3fc;
   }
-  .jewel.on{
-    background:radial-gradient(circle at 35% 35%,#fff3b0,#ff6a00 60%,#b32400);
-    box-shadow:0 0 18px #ff6a00,0 0 32px #ff3300;
+  .led{
+    width:7px;height:7px;border-radius:50%;background:#38bdf8;
+    box-shadow:0 0 10px #38bdf8,0 0 18px #8b5cf6;transition:.2s;
   }
-  .panel{
-    background:linear-gradient(180deg,#3b2618 0%,#291910 100%);
-    border:2px solid #6e4a2e;border-radius:10px;padding:12px;margin-bottom:12px;
-    box-shadow:inset 0 2px 8px rgba(0,0,0,.6);
+  .led.off{background:#475569;box-shadow:none}
+
+  .display{
+    background:radial-gradient(circle at center,rgba(12,19,36,.92),rgba(4,7,14,.96));
+    border:1px solid rgba(139,92,246,.38);border-radius:14px;padding:10px 12px;
+    box-shadow:inset 0 2px 12px rgba(0,0,0,.85);
   }
-  .vu-box{
-    background:#f4e3be;border:3px solid #2b1b10;border-radius:8px;
-    padding:8px 12px 4px;margin-bottom:12px;position:relative;overflow:hidden;
-    box-shadow:inset 0 0 16px rgba(130,85,30,.55);
+  canvas#spec{width:100%;height:46px;display:block;border-radius:6px}
+  .bus-row{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;
   }
-  .vu-scale{
-    display:flex;justify-content:space-between;font-size:10px;font-weight:700;
-    color:#3a2514;padding:0 6px;
+  .bus{
+    text-align:center;font-size:8.5px;font-weight:800;letter-spacing:1px;
+    padding:4px 0;border-radius:5px;background:rgba(15,23,42,.85);
+    color:#64748b;border:1px solid rgba(255,255,255,.06);transition:.07s;
   }
-  .vu-scale span.red{color:#b81d13}
-  .vu-bar-bg{
-    height:10px;background:#cbb68c;border-radius:5px;margin-top:6px;overflow:hidden;
-    border:1px solid #7d6440;
+  .bus.hit-c{color:#e0f2fe;border-color:#38bdf8;background:rgba(56,189,248,.24);box-shadow:0 0 10px rgba(56,189,248,.3)}
+  .bus.hit-p{color:#f3e8ff;border-color:#a855f7;background:rgba(168,85,247,.24);box-shadow:0 0 10px rgba(168,85,247,.3)}
+
+  .track-bar{margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06)}
+  .track-name{
+    font-size:12px;font-weight:700;color:#e2e8f0;text-align:center;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:5px;
   }
-  .vu-bar{
-    height:100%;width:4%;
-    background:linear-gradient(90deg,#2e7d32 0%,#d48806 72%,#c62828 100%);
-    transition:width .06s linear;
+  .seek-wrap{display:flex;align-items:center;gap:8px;font-size:10px;color:#94a3b8;font-family:monospace}
+  input[type=range]#seek{
+    -webkit-appearance:none;flex:1;height:4px;border-radius:2px;
+    background:rgba(51,65,85,.75);outline:none;
   }
-  .track-info{text-align:center;margin-bottom:10px}
-  .track-title{
-    font-size:14px;font-weight:700;color:#ffe6bd;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  input[type=range]#seek::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:#38bdf8;box-shadow:0 0 8px #38bdf8;border:2px solid #0f172a;
   }
-  .time-row{
-    display:flex;align-items:center;gap:8px;font-size:11px;color:#c9a679;margin-top:6px;
+
+  .transport{display:grid;grid-template-columns:1fr 1.1fr 1.25fr;gap:7px}
+  .t-btn{
+    padding:10px 6px;border-radius:10px;border:1px solid rgba(255,255,255,.12);
+    background:linear-gradient(180deg,rgba(30,41,59,.88),rgba(15,23,42,.95));
+    color:#e2e8f0;font-size:10.5px;font-weight:800;letter-spacing:.8px;
+    text-transform:uppercase;box-shadow:0 4px 10px rgba(0,0,0,.45);
   }
-  input[type=range]{
-    -webkit-appearance:none;width:100%;height:8px;border-radius:4px;
-    background:#170e09;border:1px solid #6e4a2e;outline:none;
+  .t-btn:active{transform:scale(.97)}
+  .t-btn.load{
+    background:linear-gradient(135deg,#0284c7,#6d28d9);
+    border-color:rgba(125,211,252,.55);color:#fff;
   }
-  input[type=range]::-webkit-slider-thumb{
-    -webkit-appearance:none;width:22px;height:22px;border-radius:50%;
-    background:radial-gradient(circle at 35% 35%,#f7d694,#b87d32 70%,#5c3a12);
-    border:2px solid #241509;box-shadow:0 2px 5px rgba(0,0,0,.8);
+  .t-btn.active-live{
+    border-color:#38bdf8;color:#7dd3fc;box-shadow:0 0 12px rgba(56,189,248,.22);
   }
-  .btn-row{display:flex;gap:8px;margin-top:10px}
-  .btn{
-    flex:1;padding:11px 8px;border-radius:8px;border:2px solid #7a5335;
-    background:linear-gradient(180deg,#4a301e,#2b1a10);
-    color:#f5dfc0;font-weight:700;font-size:12px;letter-spacing:.5px;
-    text-transform:uppercase;box-shadow:0 3px 6px rgba(0,0,0,.5);
+  .t-btn.bypassed{
+    background:rgba(136,19,55,.72);border-color:#fb7185;color:#ffe4e6;
   }
-  .btn:active{transform:translateY(1px)}
-  .btn.gold{
-    background:linear-gradient(180deg,#d99b43,#9c631c);
-    color:#1c0f06;border-color:#f5c97b;
+
+  .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .p-chip{
+    padding:7px 2px;border-radius:8px;border:1px solid rgba(255,255,255,.09);
+    background:rgba(15,23,42,.78);color:#94a3b8;font-size:9.5px;font-weight:800;
+    letter-spacing:.5px;text-transform:uppercase;
   }
-  .btn.bypass-on{
-    background:linear-gradient(180deg,#8f241e,#59120e);
-    border-color:#ff7b73;color:#fff;
+  .p-chip.active{
+    background:linear-gradient(135deg,rgba(14,165,233,.32),rgba(139,92,246,.36));
+    border-color:#7dd3fc;color:#fff;box-shadow:0 0 12px rgba(56,189,248,.25);
   }
-  .presets{
-    display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;
+
+  .knobs-grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:8px;
   }
-  .p-btn{
-    padding:8px 4px;border-radius:6px;border:1px solid #6e4a2e;
-    background:#21140c;color:#d6b892;font-size:10px;font-weight:700;
-    text-transform:uppercase;
+  .knob-cell{
+    background:linear-gradient(180deg,rgba(17,24,39,.78),rgba(9,13,24,.90));
+    border:1px solid rgba(255,255,255,.08);border-radius:14px;
+    padding:9px 8px;display:flex;flex-direction:column;align-items:center;
+    touch-action:none;
   }
-  .p-btn.active{
-    background:#b87d32;color:#1a0f07;border-color:#ffd791;
+  .knob-ring{
+    width:64px;height:64px;border-radius:50%;position:relative;
+    display:flex;align-items:center;justify-content:center;
+    background:conic-gradient(from 225deg,#38bdf8 0deg,#a855f7 var(--deg,135deg),rgba(30,41,59,.85) var(--deg,135deg) 270deg,transparent 270deg);
+    box-shadow:0 6px 16px rgba(0,0,0,.75);
   }
-  .knob-card{
-    background:rgba(18,10,6,.45);border:1px solid #593b24;border-radius:8px;
-    padding:9px 11px;margin-bottom:8px;
+  .knob-cap{
+    width:50px;height:50px;border-radius:50%;
+    background:radial-gradient(circle at 30% 25%,#273449,#0b0f19 80%);
+    border:1.5px solid rgba(148,163,184,.28);
+    display:flex;align-items:center;justify-content:center;
+    font-family:monospace;font-size:12px;font-weight:800;color:#f8fafc;
+    box-shadow:inset 0 2px 4px rgba(255,255,255,.14);
   }
-  .knob-head{
-    display:flex;justify-content:space-between;font-size:12px;font-weight:700;
-    color:#edd3ad;margin-bottom:6px;
+  .knob-title{
+    font-size:10.5px;font-weight:800;letter-spacing:.6px;color:#e2e8f0;
+    margin-top:6px;text-transform:uppercase;
   }
-  .knob-val{color:#e6a84c;font-family:monospace;font-size:13px}
-  .save-btn{
-    width:100%;padding:14px;border-radius:10px;border:2px solid #f2c272;
-    background:linear-gradient(180deg,#c9862c,#824d10);
-    color:#170b03;font-weight:900;font-size:13px;letter-spacing:1px;
-    text-transform:uppercase;box-shadow:0 4px 14px rgba(0,0,0,.6);
+  .knob-sub{font-size:8.5px;color:#94a3b8;margin-top:1px}
+
+  .export-btn{
+    width:100%;padding:13px;border-radius:12px;
+    border:1px solid rgba(125,211,252,.6);
+    background:linear-gradient(90deg,#0369a1 0%,#6d28d9 100%);
+    color:#fff;font-size:11.5px;font-weight:900;letter-spacing:1.4px;
+    text-transform:uppercase;box-shadow:0 6px 20px rgba(56,189,248,.32);
   }
-  .status{
-    text-align:center;font-size:11px;color:#c9a679;margin-top:8px;min-height:16px;
+  .export-btn:active{transform:scale(.99)}
+  .foot-status{
+    text-align:center;font-size:10px;color:#94a3b8;letter-spacing:.4px;
   }
 </style>
 </head>
 <body>
-<div class="amp">
-  <div class="grill">
+
+<div class="rack">
+  <div class="header">
     <div>
-      <div class="brand">LIVE STUDIO</div>
-      <div class="sub">Analog Tube &amp; Room Mastering</div>
+      <div class="logo-title">LIVE STUDIO</div>
+      <div class="logo-sub">Mid/Side 5-Bus Mastering Rack</div>
     </div>
-    <div class="jewel-wrap">
-      <span>POWER</span>
-      <div class="jewel on" id="jewel"></div>
+    <div class="badge">
+      <div class="led" id="led"></div>
+      <span>24-BIT PRO</span>
     </div>
   </div>
 
-  <div class="panel">
-    <div class="vu-box">
-      <div class="vu-scale">
-        <span>-20</span><span>-10</span><span>-6</span><span>-3</span><span>0</span><span class="red">+3 dB</span>
-      </div>
-      <div class="vu-bar-bg"><div class="vu-bar" id="vuBar"></div></div>
+  <div class="display">
+    <canvas id="spec" width="360" height="54"></canvas>
+    <div class="bus-row">
+      <div class="bus" id="bKick">KICK</div>
+      <div class="bus" id="bSnare">SNARE</div>
+      <div class="bus" id="bGtr">GUITARS</div>
+      <div class="bus" id="bCym">CYMBALS</div>
     </div>
-
-    <div class="track-info">
-      <div class="track-title" id="trackTitle">Загрузите трек для оживления</div>
-      <div class="time-row">
+    <div class="track-bar">
+      <div class="track-name" id="trackTitle">Нет загруженного трека</div>
+      <div class="seek-wrap">
         <span id="curT">0:00</span>
         <input type="range" id="seek" min="0" max="100" value="0">
         <span id="durT">0:00</span>
       </div>
     </div>
+  </div>
 
-    <div class="btn-row">
-      <button class="btn gold" onclick="document.getElementById('fileIn').click()">📂 Трек</button>
-      <button class="btn" id="playBtn" onclick="togglePlay()">▶ Пуск</button>
-      <button class="btn" id="bypassBtn" onclick="toggleBypass()">⚡ Живой: ВКЛ</button>
-    </div>
+  <div class="transport">
+    <button class="t-btn load" onclick="document.getElementById('fileIn').click()">+ Файл</button>
+    <button class="t-btn" id="playBtn" onclick="togglePlay()">▶ Пуск</button>
+    <button class="t-btn active-live" id="bypassBtn" onclick="toggleBypass()">● Мастер: ВКЛ</button>
   </div>
 
   <div class="presets">
-    <button class="p-btn active" onclick="setPreset('club',this)">Рок-клуб</button>
-    <button class="p-btn" onclick="setPreset('rehearsal',this)">Реп-точка</button>
-    <button class="p-btn" onclick="setPreset('tube',this)">Лампа 70-х</button>
-    <button class="p-btn" onclick="setPreset('arena',this)">Арена</button>
+    <button class="p-chip active" onclick="setPreset('club',this)">Рок-клуб</button>
+    <button class="p-chip" onclick="setPreset('rehearsal',this)">Реп-точка</button>
+    <button class="p-chip" onclick="setPreset('metal',this)">Драйв</button>
+    <button class="p-chip" onclick="setPreset('arena',this)">Арена</button>
   </div>
 
-  <div class="panel">
-    <div class="knob-card">
-      <div class="knob-head"><span>🎸 Лампа и рык гитар (Tube Crunch)</span><span class="knob-val" id="vTube">45%</span></div>
-      <input type="range" id="sTube" min="0" max="1" step="0.01" value="0.45" oninput="updateParams()">
+  <div class="knobs-grid">
+    <div class="knob-cell" data-key="punch">
+      <div class="knob-ring" id="rPunch" style="--deg:162deg"><div class="knob-cap" id="vPunch">60%</div></div>
+      <div class="knob-title">Punch Drums</div>
+      <div class="knob-sub">Бочка и снейр</div>
     </div>
-    <div class="knob-card">
-      <div class="knob-head"><span>🥁 Удар и атака барабанов (Punch)</span><span class="knob-val" id="vPunch">55%</span></div>
-      <input type="range" id="sPunch" min="0" max="1" step="0.01" value="0.55" oninput="updateParams()">
+    <div class="knob-cell" data-key="tube">
+      <div class="knob-ring" id="rTube" style="--deg:135deg"><div class="knob-cap" id="vTube">50%</div></div>
+      <div class="knob-title">Tube Crunch</div>
+      <div class="knob-sub">Лампа 4x гитар</div>
     </div>
-    <div class="knob-card">
-      <div class="knob-head"><span>🏠 Живая студия (Room Ambience)</span><span class="knob-val" id="vRoom">35%</span></div>
-      <input type="range" id="sRoom" min="0" max="1" step="0.01" value="0.35" oninput="updateParams()">
+    <div class="knob-cell" data-key="air">
+      <div class="knob-ring" id="rAir" style="--deg:121deg"><div class="knob-cap" id="vAir">45%</div></div>
+      <div class="knob-title">Cymbals &amp; M/S</div>
+      <div class="knob-sub">Тарелки и ширина</div>
     </div>
-    <div class="knob-card" style="margin-bottom:0">
-      <div class="knob-head"><span>🎚️ Аналоговый мастер (Tape Glue)</span><span class="knob-val" id="vMaster">60%</span></div>
-      <input type="range" id="sMaster" min="0" max="1" step="0.01" value="0.60" oninput="updateParams()">
+    <div class="knob-cell" data-key="room">
+      <div class="knob-ring" id="rRoom" style="--deg:108deg"><div class="knob-cap" id="vRoom">40%</div></div>
+      <div class="knob-title">Studio &amp; Glue</div>
+      <div class="knob-sub">Комната и плотность</div>
     </div>
   </div>
 
-  <button class="save-btn" onclick="exportMaster()">💾 Сохранить живой мастер (WAV)</button>
-  <div class="status" id="status">Готов к работе • Выберите аудиофайл</div>
+  <button class="export-btn" onclick="exportMaster()">Экспорт 24-Bit Studio WAV</button>
+  <div class="foot-status" id="status">Потяните любую ручку вверх/вниз для настройки</div>
 </div>
 
 <input type="file" id="fileIn" accept="audio/*" style="display:none" onchange="loadFile(event)">
 <audio id="aud" crossorigin="anonymous"></audio>
-  <script>
+                                                                                                          <script>
   const aud = document.getElementById('aud');
-  const vuBar = document.getElementById('vuBar');
   const statusEl = document.getElementById('status');
-  let ctx, analyser, dryGain, wetGain, shaper, punchGain, roomWet, eqLow, eqMid, eqHigh, masterGain;
+  const specCanvas = document.getElementById('spec');
+  const sCtx = specCanvas.getContext('2d');
+  let ctx, analyser, liveNodes = null;
   let bypass = false, audioBuffer = null, fileName = 'live_master';
+  const state = { punch: 0.60, tube: 0.50, air: 0.45, room: 0.40 };
 
   function makeTubeCurve(amount) {
-    const k = amount * 38;
+    const k = amount * 46;
     const n = 44100;
     const curve = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const x = (i * 2) / n - 1;
-      curve[i] = k === 0 ? x : ((1 + k * 0.15) * x) / (1 + k * 0.15 * Math.abs(x));
+      const asym = x + 0.08 * amount * (x * x);
+      curve[i] = k === 0 ? x : Math.tanh(asym * (1 + k * 0.08)) / Math.tanh(1 + k * 0.08);
     }
     return curve;
   }
@@ -218,77 +243,166 @@
   function buildGraph(context, sourceNode, destNode) {
     const dry = context.createGain();
     const wet = context.createGain();
+    const sumBus = context.createGain();
 
-    const deMud = context.createBiquadFilter();
-    deMud.type = 'peaking'; deMud.frequency.value = 320; deMud.Q.value = 1.4; deMud.gain.value = -3.2;
+    const kickLP = context.createBiquadFilter();
+    kickLP.type = 'lowpass'; kickLP.frequency.value = 112; kickLP.Q.value = 0.85;
+    const kickSub = context.createBiquadFilter();
+    kickSub.type = 'peaking'; kickSub.frequency.value = 58; kickSub.Q.value = 1.3;
+    const kickComp = context.createDynamicsCompressor();
+    kickComp.threshold.value = -21; kickComp.knee.value = 3; kickComp.ratio.value = 9;
+    kickComp.attack.value = 0.020; kickComp.release.value = 0.085;
+    const kickGain = context.createGain();
 
-    const low = context.createBiquadFilter();
-    low.type = 'lowshelf'; low.frequency.value = 85;
+    const snareBP = context.createBiquadFilter();
+    snareBP.type = 'bandpass'; snareBP.frequency.value = 195; snareBP.Q.value = 1.2;
+    const snareSnap = context.createBiquadFilter();
+    snareSnap.type = 'peaking'; snareSnap.frequency.value = 2400; snareSnap.Q.value = 1.6;
+    const snareComp = context.createDynamicsCompressor();
+    snareComp.threshold.value = -24; snareComp.knee.value = 3; snareComp.ratio.value = 12;
+    snareComp.attack.value = 0.009; snareComp.release.value = 0.065;
+    const snareGain = context.createGain();
 
-    const mid = context.createBiquadFilter();
-    mid.type = 'peaking'; mid.frequency.value = 2600; mid.Q.value = 0.9;
+    const gtrHP = context.createBiquadFilter();
+    gtrHP.type = 'highpass'; gtrHP.frequency.value = 330;
+    const gtrLP = context.createBiquadFilter();
+    gtrLP.type = 'lowpass'; gtrLP.frequency.value = 4500;
+    const gtrTube = context.createWaveShaper();
+    gtrTube.oversample = '4x';
+    const gtrCab = context.createBiquadFilter();
+    gtrCab.type = 'peaking'; gtrCab.frequency.value = 1750; gtrCab.Q.value = 1.1;
+    const gtrGain = context.createGain();
 
-    const high = context.createBiquadFilter();
-    high.type = 'highshelf'; high.frequency.value = 7500;
+    const cymHP = context.createBiquadFilter();
+    cymHP.type = 'highpass'; cymHP.frequency.value = 7000;
+    const deEss = context.createBiquadFilter();
+    deEss.type = 'peaking'; deEss.frequency.value = 7800; deEss.Q.value = 3.2; deEss.gain.value = -2.8;
+    const cymAir = context.createBiquadFilter();
+    cymAir.type = 'highshelf'; cymAir.frequency.value = 11000;
+    const cymGain = context.createGain();
 
-    const tube = context.createWaveShaper();
-    tube.oversample = '2x';
+    const mainClean = context.createBiquadFilter();
+    mainClean.type = 'peaking'; mainClean.frequency.value = 305; mainClean.Q.value = 1.6; mainClean.gain.value = -3.4;
+    const mainGain = context.createGain();
 
-    const punchComp = context.createDynamicsCompressor();
-    punchComp.threshold.value = -26; punchComp.knee.value = 4; punchComp.ratio.value = 10;
-    punchComp.attack.value = 0.012; punchComp.release.value = 0.09;
-    const pGain = context.createGain();
-
-    const rL = context.createDelay(0.2); rL.delayTime.value = 0.017;
-    const rR = context.createDelay(0.2); rR.delayTime.value = 0.029;
+    const rL = context.createDelay(0.2); rL.delayTime.value = 0.015;
+    const rR = context.createDelay(0.2); rR.delayTime.value = 0.027;
     const rDamp = context.createBiquadFilter();
-    rDamp.type = 'lowpass'; rDamp.frequency.value = 3800;
-    const merger = context.createChannelMerger(2);
-    const rWet = context.createGain();
+    rDamp.type = 'lowpass'; rDamp.frequency.value = 4200;
+    const roomMerger = context.createChannelMerger(2);
+    const roomGain = context.createGain();
+
+    const splitter = context.createChannelSplitter(2);
+    const msMerger = context.createChannelMerger(2);
+    const midGain = context.createGain(); midGain.gain.value = 0.5;
+    const sideGain = context.createGain();
+    const invR = context.createGain(); invR.gain.value = -1;
+    const invSide = context.createGain(); invSide.gain.value = -1;
+
+    const glueComp = context.createDynamicsCompressor();
+    glueComp.threshold.value = -12; glueComp.knee.value = 6; glueComp.ratio.value = 3.5;
+    glueComp.attack.value = 0.015; glueComp.release.value = 0.14;
 
     const limiter = context.createDynamicsCompressor();
-    limiter.threshold.value = -2.5; limiter.knee.value = 5; limiter.ratio.value = 14;
-    limiter.attack.value = 0.002; limiter.release.value = 0.12;
-    const mGain = context.createGain();
+    limiter.threshold.value = -1.5; limiter.knee.value = 2; limiter.ratio.value = 20;
+    limiter.attack.value = 0.001; limiter.release.value = 0.09;
 
-    sourceNode.connect(dry);
-    dry.connect(destNode);
+    sourceNode.connect(dry); dry.connect(destNode);
+    sourceNode.connect(mainClean); mainClean.connect(mainGain); mainGain.connect(sumBus);
 
-    sourceNode.connect(deMud);
-    deMud.connect(low); low.connect(mid); mid.connect(high);
-    high.connect(tube);
+    sourceNode.connect(kickLP); kickLP.connect(kickSub); kickSub.connect(kickComp);
+    kickComp.connect(kickGain); kickGain.connect(sumBus);
 
-    tube.connect(mGain);
-    tube.connect(punchComp); punchComp.connect(pGain); pGain.connect(mGain);
+    sourceNode.connect(snareBP); snareBP.connect(snareSnap); snareSnap.connect(snareComp);
+    snareComp.connect(snareGain); snareGain.connect(sumBus);
 
-    tube.connect(rL); tube.connect(rR);
-    rL.connect(merger, 0, 0);
-    rR.connect(merger, 0, 1);
-    merger.connect(rDamp); rDamp.connect(rWet); rWet.connect(mGain);
+    sourceNode.connect(gtrHP); gtrHP.connect(gtrLP); gtrLP.connect(gtrTube);
+    gtrTube.connect(gtrCab); gtrCab.connect(gtrGain); gtrGain.connect(sumBus);
 
-    mGain.connect(limiter);
-    limiter.connect(wet);
-    wet.connect(destNode);
+    sourceNode.connect(cymHP); cymHP.connect(deEss); deEss.connect(cymAir);
+    cymAir.connect(cymGain); cymGain.connect(sumBus);
 
-    return { dry, wet, tube, pGain, rWet, low, mid, high, mGain };
+    gtrGain.connect(rL); snareGain.connect(rR);
+    rL.connect(roomMerger, 0, 0); rR.connect(roomMerger, 0, 1);
+    roomMerger.connect(rDamp); rDamp.connect(roomGain); roomGain.connect(sumBus);
+
+    sumBus.connect(splitter);
+    splitter.connect(midGain, 0); splitter.connect(midGain, 1);
+    splitter.connect(sideGain, 0);
+    splitter.connect(invR, 1); invR.connect(sideGain);
+
+    midGain.connect(msMerger, 0, 0);
+    sideGain.connect(msMerger, 0, 0);
+
+    midGain.connect(msMerger, 0, 1);
+    sideGain.connect(invSide); invSide.connect(msMerger, 0, 1);
+
+    msMerger.connect(glueComp); glueComp.connect(limiter);
+    limiter.connect(wet); wet.connect(destNode);
+
+    return { dry, wet, kickSub, kickGain, snareSnap, snareGain, gtrTube, gtrCab, gtrGain, cymAir, cymGain, roomGain, mainGain, sideGain };
   }
 
-  function applyValues(nodes) {
-    const t = parseFloat(document.getElementById('sTube').value);
-    const p = parseFloat(document.getElementById('sPunch').value);
-    const r = parseFloat(document.getElementById('sRoom').value);
-    const m = parseFloat(document.getElementById('sMaster').value);
+  function applyValues(n) {
+    n.kickSub.gain.value = state.punch * 6.0;
+    n.kickGain.gain.value = state.punch * 0.70;
+    n.snareSnap.gain.value = state.punch * 5.0;
+    n.snareGain.gain.value = state.punch * 0.60;
 
-    nodes.tube.curve = makeTubeCurve(t);
-    nodes.pGain.gain.value = p * 0.75;
-    nodes.rWet.gain.value = r * 0.48;
-    nodes.low.gain.value = m * 3.8;
-    nodes.mid.gain.value = t * 3.2;
-    nodes.high.gain.value = m * 2.8 + p * 1.5;
-    nodes.mGain.gain.value = 1 + m * 0.35;
+    n.gtrTube.curve = makeTubeCurve(state.tube);
+    n.gtrCab.gain.value = state.tube * 4.5;
+    n.gtrGain.gain.value = state.tube * 0.45;
 
-    nodes.dry.gain.value = bypass ? 1 : 0;
-    nodes.wet.gain.value = bypass ? 0 : 1;
+    n.cymAir.gain.value = state.air * 7.0;
+    n.cymGain.gain.value = state.air * 0.50;
+    n.sideGain.gain.value = 0.50 + state.air * 0.38;
+
+    n.roomGain.gain.value = state.room * 0.58;
+    n.mainGain.gain.value = 0.90 + state.room * 0.22;
+
+    n.dry.gain.value = bypass ? 1 : 0;
+    n.wet.gain.value = bypass ? 0 : 1;
+  }
+                                                                                                             function renderKnobs() {
+    const map = { punch: ['rPunch', 'vPunch'], tube: ['rTube', 'vTube'], air: ['rAir', 'vAir'], room: ['rRoom', 'vRoom'] };
+    for (const k in map) {
+      const val = state[k];
+      document.getElementById(map[k][0]).style.setProperty('--deg', Math.round(val * 270) + 'deg');
+      document.getElementById(map[k][1]).textContent = Math.round(val * 100) + '%';
+    }
+    if (liveNodes) applyValues(liveNodes);
+  }
+
+  document.querySelectorAll('.knob-cell').forEach(cell => {
+    let startY = 0, startVal = 0;
+    const key = cell.dataset.key;
+    cell.addEventListener('touchstart', e => {
+      startY = e.touches[0].clientY;
+      startVal = state[key];
+    }, { passive: true });
+    cell.addEventListener('touchmove', e => {
+      const dy = startY - e.touches[0].clientY;
+      state[key] = Math.min(1, Math.max(0, startVal + dy / 140));
+      renderKnobs();
+    }, { passive: true });
+    cell.addEventListener('click', () => {
+      state[key] = state[key] >= 0.95 ? 0 : Math.min(1, +(state[key] + 0.15).toFixed(2));
+      renderKnobs();
+    });
+  });
+
+  function setPreset(name, btn) {
+    document.querySelectorAll('.p-chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const presets = {
+      club: [0.60, 0.50, 0.45, 0.40],
+      rehearsal: [0.75, 0.65, 0.55, 0.55],
+      metal: [0.85, 0.85, 0.65, 0.35],
+      arena: [0.70, 0.60, 0.60, 0.85]
+    };
+    const v = presets[name];
+    state.punch = v[0]; state.tube = v[1]; state.air = v[2]; state.room = v[3];
+    renderKnobs();
   }
 
   function initAudio() {
@@ -298,62 +412,28 @@
     analyser = ctx.createAnalyser();
     analyser.fftSize = 128;
 
-    const nodes = buildGraph(ctx, src, analyser);
+    liveNodes = buildGraph(ctx, src, analyser);
     analyser.connect(ctx.destination);
-
-    dryGain = nodes.dry; wetGain = nodes.wet; shaper = nodes.tube;
-    punchGain = nodes.pGain; roomWet = nodes.rWet;
-    eqLow = nodes.low; eqMid = nodes.mid; eqHigh = nodes.high; masterGain = nodes.mGain;
-    updateParams();
-    drawVU();
-  }
-      function updateParams() {
-    const t = document.getElementById('sTube').value;
-    const p = document.getElementById('sPunch').value;
-    const r = document.getElementById('sRoom').value;
-    const m = document.getElementById('sMaster').value;
-
-    document.getElementById('vTube').textContent = Math.round(t * 100) + '%';
-    document.getElementById('vPunch').textContent = Math.round(p * 100) + '%';
-    document.getElementById('vRoom').textContent = Math.round(r * 100) + '%';
-    document.getElementById('vMaster').textContent = Math.round(m * 100) + '%';
-
-    if (ctx) {
-      applyValues({ dry: dryGain, wet: wetGain, tube: shaper, pGain: punchGain, rWet: roomWet, low: eqLow, mid: eqMid, high: eqHigh, mGain: masterGain });
-    }
-  }
-
-  function setPreset(name, btn) {
-    document.querySelectorAll('.p-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    const presets = {
-      club: [0.45, 0.55, 0.35, 0.60],
-      rehearsal: [0.65, 0.70, 0.50, 0.55],
-      tube: [0.80, 0.40, 0.25, 0.75],
-      arena: [0.55, 0.65, 0.85, 0.80]
-    };
-    const vals = presets[name];
-    document.getElementById('sTube').value = vals[0];
-    document.getElementById('sPunch').value = vals[1];
-    document.getElementById('sRoom').value = vals[2];
-    document.getElementById('sMaster').value = vals[3];
-    updateParams();
+    renderKnobs();
+    drawSpectrum();
   }
 
   function toggleBypass() {
     bypass = !bypass;
     const btn = document.getElementById('bypassBtn');
-    const jewel = document.getElementById('jewel');
+    const led = document.getElementById('led');
     if (bypass) {
-      btn.textContent = '💤 Оригинал (Сухой)';
-      btn.classList.add('bypass-on');
-      jewel.classList.remove('on');
+      btn.textContent = '○ Оригинал';
+      btn.classList.remove('active-live');
+      btn.classList.add('bypassed');
+      led.classList.add('off');
     } else {
-      btn.textContent = '⚡ Живой: ВКЛ';
-      btn.classList.remove('bypass-on');
-      jewel.classList.add('on');
+      btn.textContent = '● Мастер: ВКЛ';
+      btn.classList.remove('bypassed');
+      btn.classList.add('active-live');
+      led.classList.remove('off');
     }
-    updateParams();
+    renderKnobs();
   }
 
   async function loadFile(e) {
@@ -361,10 +441,9 @@
     if (!f) return;
     fileName = f.name.replace(/\.[^/.]+$/, '');
     document.getElementById('trackTitle').textContent = f.name;
-    statusEl.textContent = 'Декодирую аудио для студийной обработки...';
+    statusEl.textContent = 'Декодирование аудио в Mid/Side 5-шинный движок...';
 
-    const url = URL.createObjectURL(f);
-    aud.src = url;
+    aud.src = URL.createObjectURL(f);
     initAudio();
     if (ctx.state === 'suspended') await ctx.resume();
     aud.play();
@@ -372,7 +451,7 @@
 
     const arr = await f.arrayBuffer();
     audioBuffer = await ctx.decodeAudioData(arr);
-    statusEl.textContent = 'Готов к прослушиванию и сохранению';
+    statusEl.textContent = 'Готово • Потяните ручки вверх/вниз или нажмите Экспорт';
   }
 
   function togglePlay() {
@@ -398,22 +477,39 @@
     if (aud.duration) aud.currentTime = (e.target.value / 100) * aud.duration;
   };
 
-  function drawVU() {
-    requestAnimationFrame(drawVU);
-    if (!analyser || aud.paused) { vuBar.style.width = '4%'; return; }
-    const data = new Uint8Array(analyser.frequencyBinCount);
-    analyser.getByteTimeDomainData(data);
-    let max = 0;
-    for (let i = 0; i < data.length; i++) {
-      const v = Math.abs(data[i] - 128) / 128;
-      if (v > max) max = v;
+  function drawSpectrum() {
+    requestAnimationFrame(drawSpectrum);
+    const w = specCanvas.width, h = specCanvas.height;
+    sCtx.clearRect(0, 0, w, h);
+    if (!analyser || aud.paused) return;
+
+    const freq = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(freq);
+
+    const bars = 28;
+    const step = Math.floor(freq.length / bars);
+    const bw = (w / bars) - 3;
+    const grad = sCtx.createLinearGradient(0, h, w, 0);
+    grad.addColorStop(0, '#06b6d4');
+    grad.addColorStop(0.5, '#3b82f6');
+    grad.addColorStop(1, '#a855f7');
+    sCtx.fillStyle = grad;
+
+    for (let i = 0; i < bars; i++) {
+      const val = freq[i * step] / 255;
+      const bh = Math.max(3, val * (h - 4));
+      sCtx.fillRect(i * (bw + 3), h - bh, bw, bh);
     }
-    vuBar.style.width = Math.min(100, Math.max(4, max * 135)) + '%';
+
+    document.getElementById('bKick').className = 'bus' + ((freq[1] || 0) > 175 ? ' hit-c' : '');
+    document.getElementById('bSnare').className = 'bus' + ((freq[4] || 0) > 150 ? ' hit-p' : '');
+    document.getElementById('bGtr').className = 'bus' + ((freq[12] || 0) > 130 ? ' hit-c' : '');
+    document.getElementById('bCym').className = 'bus' + ((freq[36] || 0) > 95 ? ' hit-p' : '');
   }
 
-  function bufferToWav(abuffer) {
+  function bufferToWav24(abuffer) {
     const numOfChan = abuffer.numberOfChannels;
-    const length = abuffer.length * numOfChan * 2 + 44;
+    const length = abuffer.length * numOfChan * 3 + 44;
     const buffer = new ArrayBuffer(length);
     const view = new DataView(buffer);
     const channels = [];
@@ -424,17 +520,19 @@
 
     setUint32(0x46464952); setUint32(length - 8); setUint32(0x45564157);
     setUint32(0x20746d66); setUint32(16); setUint16(1); setUint16(numOfChan);
-    setUint32(abuffer.sampleRate); setUint32(abuffer.sampleRate * 2 * numOfChan);
-    setUint16(numOfChan * 2); setUint16(16);
+    setUint32(abuffer.sampleRate); setUint32(abuffer.sampleRate * 3 * numOfChan);
+    setUint16(numOfChan * 3); setUint16(24);
     setUint32(0x61746164); setUint32(length - pos - 4);
 
     for (let i = 0; i < numOfChan; i++) channels.push(abuffer.getChannelData(i));
     while (pos < length) {
       for (let i = 0; i < numOfChan; i++) {
         let s = Math.max(-1, Math.min(1, channels[i][offset]));
-        s = s < 0 ? s * 0x8000 : s * 0x7FFF;
-        view.setInt16(pos, s, true);
-        pos += 2;
+        let val = Math.round(s < 0 ? s * 0x800000 : s * 0x7FFFFF);
+        view.setUint8(pos, val & 0xFF);
+        view.setUint8(pos + 1, (val >> 8) & 0xFF);
+        view.setUint8(pos + 2, (val >> 16) & 0xFF);
+        pos += 3;
       }
       offset++;
     }
@@ -443,7 +541,7 @@
 
   async function exportMaster() {
     if (!audioBuffer) { statusEl.textContent = 'Сначала загрузите аудиофайл!'; return; }
-    statusEl.textContent = 'Рендер живого мастера... Подождите 2-3 сек';
+    statusEl.textContent = 'Рендер 24-Bit Studio WAV...';
 
     const offCtx = new OfflineAudioContext(audioBuffer.numberOfChannels, audioBuffer.length, audioBuffer.sampleRate);
     const src = offCtx.createBufferSource();
@@ -457,8 +555,8 @@
 
     src.start(0);
     const rendered = await offCtx.startRendering();
-    const wavBuf = bufferToWav(rendered);
-    const outName = fileName + '_LIVE_MASTER.wav';
+    const wavBuf = bufferToWav24(rendered);
+    const outName = fileName + '_LIVE_24BIT.wav';
 
     const fs = window.Capacitor?.Plugins?.Filesystem;
     if (fs) {
@@ -488,3 +586,4 @@
 </script>
 </body>
 </html>
+ 
