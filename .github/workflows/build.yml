@@ -23,16 +23,20 @@ jobs:
       - name: Setup Capacitor & Build
         run: |
           mkdir -p www resources
-          cp index.html bg.png www/ 2>/dev/null || cp index.html www/
+          cp index.html www/
+          cp bg.jpg www/ 2>/dev/null || true
+          cp bg.png www/ 2>/dev/null || true
           cp icon.png resources/icon.png 2>/dev/null || true
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6 @capacitor/assets
-                    
           npx cap init "Live Studio" "com.bunker.livestudio" --web-dir www
           npx cap add android
           if [ -f resources/icon.png ]; then
-            npx capacitor-assets generate --android --iconBackgroundColor '#04060b'
+            npx capacitor-assets generate --android --iconBackgroundColor '#141517'
           fi
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's/android:screenOrientation="portrait"//g' "$MANIFEST"
+          sed -i 's/<application/<uses-permission android:name="android.permission.READ_MEDIA_AUDIO" \/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" \/>\n    <application/' "$MANIFEST"
           npx cap sync android
           cd android && ./gradlew assembleDebug
 
