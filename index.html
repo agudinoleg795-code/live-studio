@@ -284,17 +284,19 @@ function buildChain(ac) {
   const ssl = ac.createDynamicsCompressor();
   ssl.threshold.value = -17; ssl.knee.value = 16; ssl.ratio.value = 2.4; ssl.attack.value = 0.028; ssl.release.value = 0.19;
   const makeup = ac.createGain();
-  const softLim = ac.createWaveShaper();
-  softLim.oversample = ac instanceof OfflineAudioContext ? '2x' : 'none';
-  softLim.curve = makeCurve(1, 'soft');
+    const softLim = ac.createDynamicsCompressor();
+  softLim.threshold.value = -2.2; softLim.knee.value = 6; softLim.ratio.value = 12;
+  softLim.attack.value = 0.003; softLim.release.value = 0.085;
+  const outCeiling = ac.createGain(); outCeiling.gain.value = 0.91;
   const monoMerger = ac.createChannelMerger(2), monoSum = ac.createGain(); monoSum.gain.value = 0.5;
   const stereoPass = ac.createGain(), monoPass = ac.createGain(); monoPass.gain.value = 0;
 
   mg.connect(deEss); deEss.connect(mudCut); mudCut.connect(drumBody); drumBody.connect(drumSnap); drumSnap.connect(ssl);
-  ssl.connect(makeup); makeup.connect(softLim);
-  softLim.connect(stereoPass); stereoPass.connect(wetGain);
-  softLim.connect(monoSum); monoSum.connect(monoMerger, 0, 0); monoSum.connect(monoMerger, 0, 1);
+  ssl.connect(makeup); makeup.connect(softLim); softLim.connect(outCeiling);
+  outCeiling.connect(stereoPass); stereoPass.connect(wetGain);
+  outCeiling.connect(monoSum); monoSum.connect(monoMerger, 0, 0); monoSum.connect(monoMerger, 0, 1);
   monoMerger.connect(monoPass); monoPass.connect(wetGain);
+    
 
   input.connect(dryGain); input.connect(preGain); preGain.connect(sp);
   const out = ac.createGain(); dryGain.connect(out); wetGain.connect(out);
