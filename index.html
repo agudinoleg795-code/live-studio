@@ -202,50 +202,58 @@ function setParam(id, val) {
 }
 function applyPreset(obj) { Object.keys(obj).forEach(k => setParam(k, obj[k])); }
 let ctx = null, sourceNode = null, dsp = null, analyser = null;
-function makeCurve(amt) {
-  const k = amt * 18, n = 44100, c = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; c[i] = k === 0 ? x : ((1 + k) * x) / (1 + k * Math.abs(x)); }
+function makeCurve(amt, softClip = false) {
+  const n = 44100, c = new Float32Array(n);
+  const drive = softClip ? 1.35 : (1 + amt * 2.2);
+  const norm = Math.tanh(drive);
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / n - 1;
+    c[i] = softClip ? (Math.tanh(x * drive) / norm) * 0.89 : (Math.tanh(x * drive) / norm);
+  }
   return c;
 }
 function buildChain(ac) {
   const input = ac.createGain(), dryGain = ac.createGain(), wetGain = ac.createGain();
+  const preGain = ac.createGain(); preGain.gain.value = 0.55; // -5.2 dB headroom
   const sp = ac.createChannelSplitter(2), mid = ac.createGain(), side = ac.createGain(), invR = ac.createGain();
   invR.gain.value = -1;
   const g1 = ac.createGain(), g2 = ac.createGain(), g3 = ac.createGain(), g4 = ac.createGain();
   g1.gain.value = g2.gain.value = g3.gain.value = g4.gain.value = 0.5;
   sp.connect(g1, 0); sp.connect(g2, 1); g1.connect(mid); g2.connect(mid);
   sp.connect(g3, 0); sp.connect(invR, 1); invR.connect(g4); g3.connect(side); g4.connect(side);
-  const pLow = ac.createBiquadFilter(); pLow.type = 'lowshelf'; pLow.frequency.value = 65;
-  const pDip = ac.createBiquadFilter(); pDip.type = 'peaking'; pDip.frequency.value = 210; pDip.Q.value = 1.2;
-  const vSh = ac.createBiquadFilter(); vSh.type = 'peaking'; vSh.frequency.value = 2600; vSh.Q.value = 1.1;
+  const pLow = ac.createBiquadFilter(); pLow.type = 'lowshelf'; pLow.frequency.value = 60;
+  const pDip = ac.createBiquadFilter(); pDip.type = 'peaking'; pDip.frequency.value = 220; pDip.Q.value = 1.1;
+  const vSh = ac.createBiquadFilter(); vSh.type = 'peaking'; vSh.frequency.value = 2800; vSh.Q.value = 1.0;
   mid.connect(pLow); pLow.connect(pDip); pDip.connect(vSh);
   const bMono = ac.createBiquadFilter(); bMono.type = 'highpass'; bMono.frequency.value = 110;
-  const neve = ac.createWaveShaper(); neve.oversample = '2x';
-  const air = ac.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 11500;
+  const neve = ac.createWaveShaper(); neve.oversample = '4x';
+  const air = ac.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 12000;
   const width = ac.createGain();
   side.connect(bMono); bMono.connect(neve); neve.connect(air); air.connect(width);
   const mg = ac.createChannelMerger(2), sInv = ac.createGain(); sInv.gain.value = -1;
   vSh.connect(mg, 0, 0); width.connect(mg, 0, 0);
   vSh.connect(mg, 0, 1); width.connect(sInv); sInv.connect(mg, 0, 1);
-  const ssl = ac.createDynamicsCompressor(); ssl.threshold.value = -16; ssl.knee.value = 12; ssl.ratio.value = 2.5; ssl.attack.value = 0.015; ssl.release.value = 0.16;
+  const ssl = ac.createDynamicsCompressor();
+  ssl.threshold.value = -18; ssl.knee.value = 18; ssl.ratio.value = 2.2; ssl.attack.value = 0.025; ssl.release.value = 0.22;
   const makeup = ac.createGain();
-  const lim = ac.createDynamicsCompressor(); lim.threshold.value = -1.2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.06;
-  const ceil = ac.createGain(); ceil.gain.value = 0.891;
-  mg.connect(ssl); ssl.connect(makeup); makeup.connect(lim); lim.connect(ceil); ceil.connect(wetGain);
-  input.connect(dryGain); input.connect(sp);
+  const softLim = ac.createWaveShaper(); softLim.oversample = '4x'; softLim.curve = makeCurve(1, true);
+  mg.connect(ssl); ssl.connect(makeup); makeup.connect(softLim); softLim.connect(wetGain);
+  input.connect(dryGain); input.connect(preGain); preGain.connect(sp);
   const out = ac.createGain(); dryGain.connect(out); wetGain.connect(out);
   return { input, out, dryGain, wetGain, pLow, pDip, vSh, bMono, neve, air, width, ssl, makeup };
 }
-    function applyDSPParams(ch) {
+function applyDSPParams(ch) {
   if (!ch) return;
   const p = state.params, on = state.masterOn && !state.abBypass;
   ch.wetGain.gain.value = on ? 1 : 0; ch.dryGain.gain.value = on ? 0 : 1;
-  ch.pLow.gain.value = (p.pultec / 100) * 6.5; ch.pDip.gain.value = -(p.pultec / 100) * 2.5;
-  ch.vSh.gain.value = (p.vocal / 100) * 5.0; ch.bMono.frequency.value = 40 + (p.mono / 100) * 140;
-  ch.neve.curve = makeCurve(p.neve / 100); ch.air.gain.value = (p.air / 100) * 5.5;
-  ch.width.gain.value = 0.5 + (p.width / 100) * 1.1; ch.ssl.threshold.value = -8 - (p.ssl / 100) * 14;
-  ch.makeup.gain.value = 1 + (p.limit / 100) * 0.85;
-}
+  ch.pLow.gain.value = (p.pultec / 100) * 4.5; ch.pDip.gain.value = -(p.pultec / 100) * 2.2;
+  ch.vSh.gain.value = (p.vocal / 100) * 3.8; ch.bMono.frequency.value = 35 + (p.mono / 100) * 125;
+  ch.neve.curve = makeCurve(p.neve / 100, false); ch.air.gain.value = (p.air / 100) * 4.2;
+  ch.width.gain.value = 0.65 + (p.width / 100) * 0.75; ch.ssl.threshold.value = -10 - (p.ssl / 100) * 14;
+  ch.makeup.gain.value = 1.15 + (p.limit / 100) * 0.95;
+    }
+    
+
 function ensureAudio() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
