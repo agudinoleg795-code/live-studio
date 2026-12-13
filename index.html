@@ -266,7 +266,7 @@ function buildChain(ac) {
   mid.connect(pLow); pLow.connect(pDip); pDip.connect(vBox); vBox.connect(vSh); vSh.connect(vAir); vAir.connect(midOpto);
   mid.connect(subLp); subLp.connect(subSat); subSat.connect(subBp); subBp.connect(subHarm); subHarm.connect(midOpto);
 
-  // SIDE: лента + кабинет + трансформатор + гармонический Exciter + дрейф + комната
+    // SIDE: лента + кабинет + трансформатор + 3D-воздух + Exciter + дрейф + комната
   const bMono = ac.createBiquadFilter(); bMono.type = 'highpass'; bMono.frequency.value = 115;
   const tapeBump = ac.createBiquadFilter(); tapeBump.type = 'peaking'; tapeBump.frequency.value = 82; tapeBump.Q.value = 1.6;
   const cabRes = ac.createBiquadFilter(); cabRes.type = 'peaking'; cabRes.frequency.value = 125; cabRes.Q.value = 1.8;
@@ -276,6 +276,7 @@ function buildChain(ac) {
   const neve = ac.createWaveShaper(); neve.oversample = ac instanceof OfflineAudioContext ? '2x' : 'none';
   const tapeRoll = ac.createBiquadFilter(); tapeRoll.type = 'lowpass'; tapeRoll.frequency.value = 16500;
   const air = ac.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 11800;
+  const air3D = ac.createBiquadFilter(); air3D.type = 'highshelf'; air3D.frequency.value = 4200;
 
   // Высокочастотный гармонический Exciter (воздух без шипения)
   const excHp = ac.createBiquadFilter(); excHp.type = 'highpass'; excHp.frequency.value = 4200;
@@ -297,16 +298,17 @@ function buildChain(ac) {
 
   side.connect(bMono); bMono.connect(tapeBump); tapeBump.connect(cabRes); cabRes.connect(cabGrit);
   cabGrit.connect(cabFizz); cabFizz.connect(sidePocket); sidePocket.connect(neve);
-  neve.connect(tapeRoll); tapeRoll.connect(air); air.connect(width);
+  neve.connect(tapeRoll); tapeRoll.connect(air); air.connect(air3D); air3D.connect(width);
   neve.connect(excHp); excHp.connect(excSat); excSat.connect(excAir); excAir.connect(excMix); excMix.connect(width);
-  air.connect(driftDelay); driftDelay.connect(driftMix); driftMix.connect(width);
-  air.connect(roomHp); roomHp.connect(roomConv); roomConv.connect(roomMix); roomMix.connect(width);
+  air3D.connect(driftDelay); driftDelay.connect(driftMix); driftMix.connect(width);
+  air3D.connect(roomHp); roomHp.connect(roomConv); roomConv.connect(roomMix); roomMix.connect(width);
 
   const mg = ac.createChannelMerger(2), sInv = ac.createGain(); sInv.gain.value = -1;
   midOpto.connect(mg, 0, 0); width.connect(mg, 0, 0);
   midOpto.connect(mg, 0, 1); width.connect(sInv); sInv.connect(mg, 0, 1);
 
   const deEss = ac.createBiquadFilter(); deEss.type = 'peaking'; deEss.frequency.value = 7200; deEss.Q.value = 2.4;
+  const harshCut = ac.createBiquadFilter(); harshCut.type = 'peaking'; harshCut.frequency.value = 3350; harshCut.Q.value = 2.2;
   const mudCut = ac.createBiquadFilter(); mudCut.type = 'peaking'; mudCut.frequency.value = 285; mudCut.Q.value = 1.6;
   const drumBody = ac.createBiquadFilter(); drumBody.type = 'peaking'; drumBody.frequency.value = 175; drumBody.Q.value = 1.5;
   const drumSnap = ac.createBiquadFilter(); drumSnap.type = 'peaking'; drumSnap.frequency.value = 3850; drumSnap.Q.value = 1.4;
@@ -319,6 +321,12 @@ function buildChain(ac) {
   const nyMix = ac.createGain(); nyMix.gain.value = 0.22;
 
   const makeup = ac.createGain();
+  // Транзиент-клиппер перед лимитером (срезает острые иголки пиков без пампинга)
+  const tClip = ac.createWaveShaper();
+  const tcArr = new Float32Array(2048);
+  for (let i = 0; i < 2048; i++) { const x = (i * 2) / 2048 - 1; tcArr[i] = Math.abs(x) < 0.78 ? x : Math.sign(x) * (0.78 + 0.22 * Math.tanh((Math.abs(x) - 0.78) / 0.22)); }
+  tClip.curve = tcArr;
+
   const softLim = ac.createDynamicsCompressor();
   softLim.threshold.value = -2.2; softLim.knee.value = 6; softLim.ratio.value = 12;
   softLim.attack.value = 0.003; softLim.release.value = 0.085;
@@ -326,17 +334,17 @@ function buildChain(ac) {
   const monoMerger = ac.createChannelMerger(2), monoSum = ac.createGain(); monoSum.gain.value = 0.5;
   const stereoPass = ac.createGain(), monoPass = ac.createGain(); monoPass.gain.value = 0;
 
-  mg.connect(deEss); deEss.connect(mudCut); mudCut.connect(drumBody); drumBody.connect(drumSnap);
+  mg.connect(deEss); deEss.connect(harshCut); harshCut.connect(mudCut); mudCut.connect(drumBody); mudCut.connect(drumSnap);
   drumSnap.connect(ssl); ssl.connect(makeup);
   drumSnap.connect(nyComp); nyComp.connect(nyMix); nyMix.connect(makeup);
-  makeup.connect(softLim); softLim.connect(outCeiling);
+  makeup.connect(tClip); tClip.connect(softLim); softLim.connect(outCeiling);
   outCeiling.connect(stereoPass); stereoPass.connect(wetGain);
   outCeiling.connect(monoSum); monoSum.connect(monoMerger, 0, 0); monoSum.connect(monoMerger, 0, 1);
   monoMerger.connect(monoPass); monoPass.connect(wetGain);
 
   input.connect(dryGain); input.connect(preGain); preGain.connect(sp);
   const out = ac.createGain(); dryGain.connect(out); wetGain.connect(out);
-  return { input, out, dryGain, wetGain, pLow, pDip, subHarm, vBox, vSh, vAir, midOpto, deEss, bMono, tapeBump, cabRes, cabGrit, cabFizz, sidePocket, neve, tapeRoll, air, excMix, driftMix, roomMix, width, mudCut, drumBody, drumSnap, ssl, nyMix, makeup, stereoPass, monoPass };
+  return { input, out, dryGain, wetGain, pLow, pDip, subHarm, vBox, vSh, vAir, midOpto, deEss, harshCut, bMono, tapeBump, cabRes, cabGrit, cabFizz, sidePocket, neve, tapeRoll, air, air3D, excMix, driftMix, roomMix, width, mudCut, drumBody, drumSnap, ssl, nyMix, makeup, stereoPass, monoPass };
 }
 function applyDSPParams(ch) {
   if (!ch) return;
@@ -354,6 +362,7 @@ function applyDSPParams(ch) {
   ch.sidePocket.gain.value = inst ? 0 : (-vc * 2.8);
   ch.bMono.frequency.value = 45 + (p.mono / 100) * 135;
   ch.deEss.gain.value = inst ? 0 : -((p.vocal + p.air) / 200) * 0.8;
+  ch.harshCut.gain.value = -1.2 - ((p.neve + p.limit) / 200) * 1.6;
   const nv = (p.neve / 100) * (inst ? 0.38 : 0.28);
   ch.tapeBump.gain.value = (p.neve / 100) * (inst ? 3.0 : 2.4);
   ch.cabRes.gain.value = nv * (inst ? 1.8 : 1.3); ch.cabGrit.gain.value = nv * (inst ? 1.8 : 1.3); ch.cabFizz.gain.value = -nv * 4.2;
@@ -362,9 +371,11 @@ function applyDSPParams(ch) {
   const ar = p.air / 100;
   ch.air.gain.value = ar * 3.6;
   ch.excMix.gain.value = ar * (inst ? 0.34 : 0.28);
-  ch.driftMix.gain.value = (p.width / 100) * (inst ? 0.38 : 0.32);
-  ch.roomMix.gain.value = 0.04 + (p.width / 100) * (inst ? 0.18 : 0.14);
-  ch.width.gain.value = (inst ? 0.65 : 0.55) + (p.width / 100) * (inst ? 0.75 : 0.65);
+  const wd = p.width / 100;
+  ch.air3D.gain.value = wd * (inst ? 3.2 : 2.4);
+  ch.driftMix.gain.value = wd * (inst ? 0.38 : 0.32);
+  ch.roomMix.gain.value = 0.04 + wd * (inst ? 0.18 : 0.14);
+  ch.width.gain.value = (inst ? 0.65 : 0.55) + wd * (inst ? 0.75 : 0.65);
   const sl = p.ssl / 100;
   ch.mudCut.gain.value = -1.8 - sl * 2.6;
   ch.drumBody.gain.value = sl * (inst ? 2.5 : 2.0); ch.drumSnap.gain.value = sl * (inst ? 3.2 : 2.6);
@@ -374,6 +385,7 @@ function applyDSPParams(ch) {
   ch.stereoPass.gain.value = state.monoCheck ? 0 : 1;
   ch.monoPass.gain.value = state.monoCheck ? 1 : 0;
     }
+    
     
     
     
@@ -429,31 +441,59 @@ abBtn.onpointerdown = () => { abHeld = false; abTimer = setTimeout(() => { abHel
 const relAB = () => { clearTimeout(abTimer); state.abBypass = abHeld ? false : !state.abBypass; abBtn.classList.toggle('bypass', state.abBypass); applyDSPParams(dsp); };
 abBtn.onpointerup = relAB; abBtn.onpointercancel = relAB;
 document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.querySelectorAll('.preset').forEach(x => x.classList.remove('active')); b.classList.add('active'); if (PRESETS[b.dataset.preset]) applyPreset(PRESETS[b.dataset.preset]); });
+async function analyzeTrack(ab) {
+  const sr = ab.sampleRate, tot = ab.length, chs = ab.numberOfChannels;
+  const pts = [0.18, 0.48, 0.76], win = Math.min(sr * 5, Math.floor(tot / 3));
+  let sLow = 0, sMud = 0, sMid = 0, sHi = 0, sq = 0, pk = 0, sideSq = 0, midSq = 0, cnt = 0;
+  for (const pt of pts) {
+    const start = Math.max(0, Math.min(tot - win, Math.floor(tot * pt)));
+    if (win < 2048) continue;
+    const off = new OfflineAudioContext(1, win, sr);
+    const seg = off.createBuffer(1, win, sr), dst = seg.getChannelData(0);
+    const L = ab.getChannelData(0), R = chs > 1 ? ab.getChannelData(1) : L;
+    for (let i = 0; i < win; i += 4) {
+      const l = L[start + i], r = R[start + i], m = (l + r) * 0.5, s = (l - r) * 0.5;
+      dst[i] = m; sq += m * m; midSq += m * m; sideSq += s * s; cnt++;
+      const a = Math.max(Math.abs(l), Math.abs(r)); if (a > pk) pk = a;
+    }
+    const src = off.createBufferSource(); src.buffer = seg;
+    const an = off.createAnalyser(); an.fftSize = 2048;
+    src.connect(an); an.connect(off.destination); src.start(0);
+    await off.startRendering();
+    const fd = new Uint8Array(an.frequencyBinCount); an.getByteFrequencyData(fd);
+    const band = (hz1, hz2) => {
+      const i1 = Math.max(1, Math.floor(hz1 * 2048 / sr)), i2 = Math.min(fd.length - 1, Math.floor(hz2 * 2048 / sr));
+      let sum = 0; for (let i = i1; i <= i2; i++) sum += fd[i]; return sum / Math.max(1, i2 - i1 + 1);
+    };
+    sLow += band(40, 125); sMud += band(210, 420); sMid += band(1400, 4200); sHi += band(6500, 14500);
+  }
+  const n = pts.length, low = sLow / n, mud = sMud / n, mid = sMid / n, hi = sHi / n;
+  const avgE = (low + mud + mid + hi) / 4 || 1;
+  const rms = Math.sqrt(sq / Math.max(1, cnt)), crest = pk / Math.max(0.001, rms);
+  const stereoRatio = Math.sqrt(sideSq / Math.max(0.00001, midSq));
+  return { lowR: low / avgE, mudR: mud / avgE, midR: mid / avgE, hiR: hi / avgE, rms, crest, stereoRatio };
+}
+
 document.getElementById('autoBtn').onclick = async () => {
   if (!state.buffer) return applyPreset(PRESETS.live);
-  const b = state.buffer, len = Math.min(b.length, b.sampleRate * 15);
-  const off = new OfflineAudioContext(1, len, b.sampleRate);
-  const src = off.createBufferSource(); src.buffer = b;
-  const an = off.createAnalyser(); an.fftSize = 2048;
-  src.connect(an); an.connect(off.destination); src.start(0);
-  await off.startRendering();
-  const fd = new Uint8Array(an.frequencyBinCount); an.getByteFrequencyData(fd);
-  const avg = (a, z) => { let s = 0; for (let i = a; i < z; i++) s += fd[i]; return s / (z - a || 1); };
-  const lowE = avg(2, 8), midE = avg(12, 45), hiE = avg(180, 500);
-  const ch = b.getChannelData(0); let sq = 0, pk = 0, st = Math.max(1, Math.floor(ch.length / 40000));
-  for (let i = 0; i < ch.length; i += st) { const v = Math.abs(ch[i]); if (v > pk) pk = v; sq += v * v; }
-  const rms = Math.sqrt(sq / (ch.length / st)), cr = pk / (rms || 0.001);
-  applyPreset({
-    pultec: lowE < 150 ? 68 : 48,
-    neve: 64,
-    vocal: midE < 120 ? 84 : 74,
-    ssl: cr > 5 ? 68 : 52,
-    air: hiE < 75 ? 64 : 44,
-    limit: Math.min(82, Math.max(42, Math.round((0.22 / (rms || 0.1)) * 45))),
-    width: 62,
-    mono: 74
-  });
+  const abtn = document.getElementById('autoBtn'); abtn.textContent = '⏳ СКАН...';
+  try {
+    const m = await analyzeTrack(state.buffer);
+    const cl = v => Math.round(Math.max(18, Math.min(88, v)));
+    applyPreset({
+      pultec: cl(56 + (1.28 - m.lowR) * 58),
+      neve: cl(48 + (1.05 - m.mudR) * 35),
+      vocal: cl(64 + (0.96 - m.midR) * 65),
+      ssl: cl(52 + (m.mudR - 1.0) * 45 + (m.crest - 4.2) * 5),
+      air: cl(54 + (0.68 - m.hiR) * 72),
+      limit: cl(55 + (0.17 - m.rms) * 180 + (m.crest - 4.5) * 4),
+      width: cl(62 + (0.42 - m.stereoRatio) * 55),
+      mono: cl(68 + (m.lowR - 1.2) * 28)
+    });
+  } catch (e) { applyPreset(PRESETS.live); }
+  abtn.textContent = '⚡ АВТО';
 };
+    
     
 const cv = document.getElementById('scopeCanvas'), c2d = cv.getContext('2d'), lufsEl = document.getElementById('lufsVal'), peakEl = document.getElementById('peakVal');
 const pills = Object.fromEntries(['kick','snare','vocal','guitars','cymbals'].map(k => [k, document.querySelector(`[data-band="${k}"]`)]));
@@ -553,31 +593,23 @@ document.getElementById('refInput').addEventListener('change', async e => {
   try {
     ensureAudio();
     const rb = await ctx.decodeAudioData(await f.arrayBuffer());
-    const len = Math.min(rb.length, rb.sampleRate * 20);
-    const off = new OfflineAudioContext(1, len, rb.sampleRate);
-    const s = off.createBufferSource(); s.buffer = rb;
-    const an = off.createAnalyser(); an.fftSize = 2048;
-    s.connect(an); an.connect(off.destination); s.start(0);
-    await off.startRendering();
-    const fd = new Uint8Array(an.frequencyBinCount); an.getByteFrequencyData(fd);
-    const avg = (a, z) => { let sum = 0; for (let i = a; i < z; i++) sum += fd[i]; return sum / (z - a || 1); };
-    const rLow = avg(2, 8), rMid = avg(12, 45), rHi = avg(180, 500);
-    const ch = rb.getChannelData(0); let sq = 0, st = Math.max(1, Math.floor(ch.length / 40000));
-    for (let i = 0; i < ch.length; i += st) sq += ch[i] * ch[i];
-    const rRms = Math.sqrt(sq / (ch.length / st));
+    const refM = await analyzeTrack(rb);
+    const curM = state.buffer ? await analyzeTrack(state.buffer) : { lowR: 1.15, mudR: 1.0, midR: 0.95, hiR: 0.72, rms: 0.16, stereoRatio: 0.45 };
+    const cl = v => Math.round(Math.max(18, Math.min(88, v)));
     applyPreset({
-      pultec: Math.min(85, Math.max(30, Math.round((rLow / 165) * 60))),
-      neve: 62,
-      vocal: Math.min(88, Math.max(55, Math.round((rMid / 135) * 76))),
-      ssl: 62,
-      air: Math.min(85, Math.max(30, Math.round((rHi / 85) * 55))),
-      limit: Math.min(88, Math.max(45, Math.round((rRms / 0.22) * 62))),
-      width: 60,
-      mono: 75
+      pultec: cl(52 + (refM.lowR - curM.lowR) * 85),
+      neve: cl(50 + (curM.mudR - refM.mudR) * 55),
+      vocal: cl(62 + (refM.midR - curM.midR) * 90),
+      ssl: cl(54 + (curM.mudR - refM.mudR) * 45 + (refM.rms - curM.rms) * 95),
+      air: cl(50 + (refM.hiR - curM.hiR) * 95),
+      limit: cl(56 + (refM.rms - curM.rms) * 240),
+      width: cl(58 + (refM.stereoRatio - curM.stereoRatio) * 85),
+      mono: cl(70 + (refM.lowR - 1.15) * 30)
     });
     refBtn.childNodes[0].textContent = 'REF OK ✓';
   } catch (err) { alert('Ошибка референса: ' + err.message); refBtn.childNodes[0].textContent = 'REF МАТЧ'; }
 });
+    
 
 const lufsHistory = [];
 setInterval(() => {
