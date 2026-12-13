@@ -245,7 +245,7 @@ function buildChain(ac) {
   sp.connect(g1, 0); sp.connect(g2, 1); g1.connect(mid); g2.connect(mid);
   sp.connect(g3, 0); sp.connect(invR, 1); invR.connect(g4); g3.connect(side); g4.connect(side);
 
-      // MID: упругая бочка/бас + чистый вокал + оптический Mid-компрессор
+  // MID: упругая бочка/бас + MaxxBass гармонайзер + чистый вокал + оптический Mid-компрессор
   const pLow = ac.createBiquadFilter(); pLow.type = 'lowshelf'; pLow.frequency.value = 62;
   const pDip = ac.createBiquadFilter(); pDip.type = 'peaking'; pDip.frequency.value = 230; pDip.Q.value = 1.2;
   const vBox = ac.createBiquadFilter(); vBox.type = 'peaking'; vBox.frequency.value = 340; vBox.Q.value = 1.5;
@@ -253,9 +253,17 @@ function buildChain(ac) {
   const vAir = ac.createBiquadFilter(); vAir.type = 'peaking'; vAir.frequency.value = 4800; vAir.Q.value = 1.2;
   const midOpto = ac.createDynamicsCompressor();
   midOpto.threshold.value = -19; midOpto.knee.value = 18; midOpto.ratio.value = 2.0; midOpto.attack.value = 0.02; midOpto.release.value = 0.16;
-  mid.connect(pLow); pLow.connect(pDip); pDip.connect(vBox); vBox.connect(vSh); vSh.connect(vAir); vAir.connect(midOpto);
 
-  // SIDE: лента (Tape Bump) + кабинет + трансформатор + аналоговый дрейф + комната
+  // MaxxBass: параллельные 2-я и 3-я гармоники баса (80-165 Гц)
+  const subLp = ac.createBiquadFilter(); subLp.type = 'lowpass'; subLp.frequency.value = 95;
+  const subSat = ac.createWaveShaper(); subSat.curve = makeCurve(0.55, 'tube');
+  const subBp = ac.createBiquadFilter(); subBp.type = 'bandpass'; subBp.frequency.value = 130; subBp.Q.value = 1.1;
+  const subHarm = ac.createGain(); subHarm.gain.value = 0.22;
+
+  mid.connect(pLow); pLow.connect(pDip); pDip.connect(vBox); vBox.connect(vSh); vSh.connect(vAir); vAir.connect(midOpto);
+  mid.connect(subLp); subLp.connect(subSat); subSat.connect(subBp); subBp.connect(subHarm); subHarm.connect(midOpto);
+
+  // SIDE: лента + кабинет + трансформатор + гармонический Exciter + дрейф + комната
   const bMono = ac.createBiquadFilter(); bMono.type = 'highpass'; bMono.frequency.value = 115;
   const tapeBump = ac.createBiquadFilter(); tapeBump.type = 'peaking'; tapeBump.frequency.value = 82; tapeBump.Q.value = 1.6;
   const cabRes = ac.createBiquadFilter(); cabRes.type = 'peaking'; cabRes.frequency.value = 125; cabRes.Q.value = 1.8;
@@ -265,6 +273,12 @@ function buildChain(ac) {
   const neve = ac.createWaveShaper(); neve.oversample = ac instanceof OfflineAudioContext ? '2x' : 'none';
   const tapeRoll = ac.createBiquadFilter(); tapeRoll.type = 'lowpass'; tapeRoll.frequency.value = 16500;
   const air = ac.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 11800;
+
+  // Высокочастотный гармонический Exciter (воздух без шипения)
+  const excHp = ac.createBiquadFilter(); excHp.type = 'highpass'; excHp.frequency.value = 4200;
+  const excSat = ac.createWaveShaper(); excSat.curve = makeCurve(0.42, 'tube');
+  const excAir = ac.createBiquadFilter(); excAir.type = 'highpass'; excAir.frequency.value = 7800;
+  const excMix = ac.createGain(); excMix.gain.value = 0.18;
 
   // Аналоговый микро-дрейф для синтов и гитар + студийная комната
   const driftDelay = ac.createDelay(0.05); driftDelay.delayTime.value = 0.0028;
@@ -281,6 +295,7 @@ function buildChain(ac) {
   side.connect(bMono); bMono.connect(tapeBump); tapeBump.connect(cabRes); cabRes.connect(cabGrit);
   cabGrit.connect(cabFizz); cabFizz.connect(sidePocket); sidePocket.connect(neve);
   neve.connect(tapeRoll); tapeRoll.connect(air); air.connect(width);
+  neve.connect(excHp); excHp.connect(excSat); excSat.connect(excAir); excAir.connect(excMix); excMix.connect(width);
   air.connect(driftDelay); driftDelay.connect(driftMix); driftMix.connect(width);
   air.connect(roomHp); roomHp.connect(roomConv); roomConv.connect(roomMix); roomMix.connect(width);
 
@@ -294,6 +309,12 @@ function buildChain(ac) {
   const drumSnap = ac.createBiquadFilter(); drumSnap.type = 'peaking'; drumSnap.frequency.value = 3850; drumSnap.Q.value = 1.4;
   const ssl = ac.createDynamicsCompressor();
   ssl.threshold.value = -17; ssl.knee.value = 16; ssl.ratio.value = 2.4; ssl.attack.value = 0.028; ssl.release.value = 0.19;
+
+  // Параллельная Нью-Йоркская ударная компрессия (NY Drum Crush)
+  const nyComp = ac.createDynamicsCompressor();
+  nyComp.threshold.value = -28; nyComp.knee.value = 8; nyComp.ratio.value = 6.0; nyComp.attack.value = 0.008; nyComp.release.value = 0.11;
+  const nyMix = ac.createGain(); nyMix.gain.value = 0.22;
+
   const makeup = ac.createGain();
   const softLim = ac.createDynamicsCompressor();
   softLim.threshold.value = -2.2; softLim.knee.value = 6; softLim.ratio.value = 12;
@@ -302,21 +323,25 @@ function buildChain(ac) {
   const monoMerger = ac.createChannelMerger(2), monoSum = ac.createGain(); monoSum.gain.value = 0.5;
   const stereoPass = ac.createGain(), monoPass = ac.createGain(); monoPass.gain.value = 0;
 
-  mg.connect(deEss); deEss.connect(mudCut); mudCut.connect(drumBody); drumBody.connect(drumSnap); drumSnap.connect(ssl);
-  ssl.connect(makeup); makeup.connect(softLim); softLim.connect(outCeiling);
+  mg.connect(deEss); deEss.connect(mudCut); mudCut.connect(drumBody); drumBody.connect(drumSnap);
+  drumSnap.connect(ssl); ssl.connect(makeup);
+  drumSnap.connect(nyComp); nyComp.connect(nyMix); nyMix.connect(makeup);
+  makeup.connect(softLim); softLim.connect(outCeiling);
   outCeiling.connect(stereoPass); stereoPass.connect(wetGain);
   outCeiling.connect(monoSum); monoSum.connect(monoMerger, 0, 0); monoSum.connect(monoMerger, 0, 1);
   monoMerger.connect(monoPass); monoPass.connect(wetGain);
 
   input.connect(dryGain); input.connect(preGain); preGain.connect(sp);
   const out = ac.createGain(); dryGain.connect(out); wetGain.connect(out);
-  return { input, out, dryGain, wetGain, pLow, pDip, vBox, vSh, vAir, midOpto, deEss, bMono, tapeBump, cabRes, cabGrit, cabFizz, sidePocket, neve, tapeRoll, air, driftMix, roomMix, width, mudCut, drumBody, drumSnap, ssl, makeup, stereoPass, monoPass };
+  return { input, out, dryGain, wetGain, pLow, pDip, subHarm, vBox, vSh, vAir, midOpto, deEss, bMono, tapeBump, cabRes, cabGrit, cabFizz, sidePocket, neve, tapeRoll, air, excMix, driftMix, roomMix, width, mudCut, drumBody, drumSnap, ssl, nyMix, makeup, stereoPass, monoPass };
 }
 function applyDSPParams(ch) {
   if (!ch) return;
   const p = state.params, on = state.masterOn && !state.abBypass;
   ch.wetGain.gain.value = on ? 1 : 0; ch.dryGain.gain.value = on ? 0 : 1;
-  ch.pLow.gain.value = (p.pultec / 100) * 4.5; ch.pDip.gain.value = -(p.pultec / 100) * 2.4;
+  const pl = p.pultec / 100;
+  ch.pLow.gain.value = pl * 4.2; ch.pDip.gain.value = -pl * 2.4;
+  ch.subHarm.gain.value = pl * 0.34;
   const vc = p.vocal / 100;
   ch.vBox.gain.value = -vc * 1.4;
   ch.vSh.gain.value = vc * 4.4; ch.vAir.gain.value = vc * 3.0;
@@ -329,18 +354,22 @@ function applyDSPParams(ch) {
   ch.cabRes.gain.value = nv * 1.3; ch.cabGrit.gain.value = nv * 1.3; ch.cabFizz.gain.value = -nv * 4.2;
   ch.neve.curve = makeCurve(nv, 'tube');
   ch.tapeRoll.frequency.value = 18500 - (p.neve / 100) * 3500;
-  ch.air.gain.value = (p.air / 100) * 4.2;
+  const ar = p.air / 100;
+  ch.air.gain.value = ar * 3.6;
+  ch.excMix.gain.value = ar * 0.28;
   ch.driftMix.gain.value = (p.width / 100) * 0.32;
   ch.roomMix.gain.value = 0.04 + (p.width / 100) * 0.14;
   ch.width.gain.value = 0.55 + (p.width / 100) * 0.65;
   const sl = p.ssl / 100;
   ch.mudCut.gain.value = -1.8 - sl * 2.6;
-  ch.drumBody.gain.value = sl * 2.2; ch.drumSnap.gain.value = sl * 2.8;
+  ch.drumBody.gain.value = sl * 2.0; ch.drumSnap.gain.value = sl * 2.6;
   ch.ssl.threshold.value = -10 - sl * 14;
-  ch.makeup.gain.value = 1.15 + (p.limit / 100) * 0.9;
+  ch.nyMix.gain.value = sl * 0.32;
+  ch.makeup.gain.value = 1.1 + (p.limit / 100) * 0.85;
   ch.stereoPass.gain.value = state.monoCheck ? 0 : 1;
   ch.monoPass.gain.value = state.monoCheck ? 1 : 0;
     }
+    
     
     
     
