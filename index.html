@@ -154,6 +154,13 @@
       <div class="hw-btn preset" data-preset="stream">СТРИМИНГ PRO</div>
       <div class="hw-btn preset" data-preset="rock">ПЛОТНЫЙ РОК</div>
     </div>
+        <div class="preset-grid">
+      <div class="hw-btn" id="monoBtn">MONO</div>
+      <div class="hw-btn" id="m1Btn">M1 (СОХР)</div>
+      <div class="hw-btn" id="m2Btn">M2 (СОХР)</div>
+      <label class="hw-btn" id="refBtn" style="border-color:#a855f7;color:#d8b4fe">REF МАТЧ<input type="file" id="refInput" style="position:absolute;inset:0;opacity:0;width:100%;height:100%" /></label>
+        </div>
+    
   </div>
   <div>
     <div class="modules-rack" id="modulesRack"></div>
@@ -249,7 +256,7 @@ function buildChain(ac) {
   const cabRes = ac.createBiquadFilter(); cabRes.type = 'peaking'; cabRes.frequency.value = 125; cabRes.Q.value = 1.8;
   const cabGrit = ac.createBiquadFilter(); cabGrit.type = 'peaking'; cabGrit.frequency.value = 1450; cabGrit.Q.value = 1.3;
   const cabFizz = ac.createBiquadFilter(); cabFizz.type = 'peaking'; cabFizz.frequency.value = 5600; cabFizz.Q.value = 1.4;
-  const neve = ac.createWaveShaper(); neve.oversample = '4x';
+    const neve = ac.createWaveShaper(); neve.oversample = ac instanceof OfflineAudioContext ? '4x' : '2x';
   const air = ac.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 11800;
 
   const roomConv = ac.createConvolver(); roomConv.buffer = makeStudioIR(ac);
@@ -265,20 +272,28 @@ function buildChain(ac) {
   vSh.connect(mg, 0, 0); width.connect(mg, 0, 0);
   vSh.connect(mg, 0, 1); width.connect(sInv); sInv.connect(mg, 0, 1);
 
-  // Анти-гул + живой щелчок барабанов + SSL склейка + аналоговый лимитер
+  const deEss = ac.createBiquadFilter(); deEss.type = 'peaking'; deEss.frequency.value = 7200; deEss.Q.value = 2.4;
   const mudCut = ac.createBiquadFilter(); mudCut.type = 'peaking'; mudCut.frequency.value = 285; mudCut.Q.value = 1.6;
   const drumBody = ac.createBiquadFilter(); drumBody.type = 'peaking'; drumBody.frequency.value = 175; drumBody.Q.value = 1.5;
   const drumSnap = ac.createBiquadFilter(); drumSnap.type = 'peaking'; drumSnap.frequency.value = 3850; drumSnap.Q.value = 1.4;
   const ssl = ac.createDynamicsCompressor();
   ssl.threshold.value = -17; ssl.knee.value = 16; ssl.ratio.value = 2.4; ssl.attack.value = 0.028; ssl.release.value = 0.19;
   const makeup = ac.createGain();
-  const softLim = ac.createWaveShaper(); softLim.oversample = '4x'; softLim.curve = makeCurve(1, 'soft');
+  const softLim = ac.createWaveShaper();
+  softLim.oversample = ac instanceof OfflineAudioContext ? '4x' : '2x';
+  softLim.curve = makeCurve(1, 'soft');
+  const monoMerger = ac.createChannelMerger(2), monoSum = ac.createGain(); monoSum.gain.value = 0.5;
+  const stereoPass = ac.createGain(), monoPass = ac.createGain(); monoPass.gain.value = 0;
 
-  mg.connect(mudCut); mudCut.connect(drumBody); drumBody.connect(drumSnap); drumSnap.connect(ssl);
-  ssl.connect(makeup); makeup.connect(softLim); softLim.connect(wetGain);
+  mg.connect(deEss); deEss.connect(mudCut); mudCut.connect(drumBody); drumBody.connect(drumSnap); drumSnap.connect(ssl);
+  ssl.connect(makeup); makeup.connect(softLim);
+  softLim.connect(stereoPass); stereoPass.connect(wetGain);
+  softLim.connect(monoSum); monoSum.connect(monoMerger, 0, 0); monoSum.connect(monoMerger, 0, 1);
+  monoMerger.connect(monoPass); monoPass.connect(wetGain);
+
   input.connect(dryGain); input.connect(preGain); preGain.connect(sp);
   const out = ac.createGain(); dryGain.connect(out); wetGain.connect(out);
-  return { input, out, dryGain, wetGain, pLow, pDip, vSh, bMono, cabRes, cabGrit, cabFizz, neve, air, roomMix, width, mudCut, drumBody, drumSnap, ssl, makeup };
+  return { input, out, dryGain, wetGain, pLow, pDip, vSh, deEss, bMono, cabRes, cabGrit, cabFizz, neve, air, roomMix, width, mudCut, drumBody, drumSnap, ssl, makeup, stereoPass, monoPass };
 }
 function applyDSPParams(ch) {
   if (!ch) return;
@@ -286,6 +301,7 @@ function applyDSPParams(ch) {
   ch.wetGain.gain.value = on ? 1 : 0; ch.dryGain.gain.value = on ? 0 : 1;
   ch.pLow.gain.value = (p.pultec / 100) * 4.8; ch.pDip.gain.value = -(p.pultec / 100) * 2.4;
   ch.vSh.gain.value = (p.vocal / 100) * 4.2; ch.bMono.frequency.value = 40 + (p.mono / 100) * 125;
+  ch.deEss.gain.value = -((p.vocal + p.air) / 200) * 4.5;
   const nv = p.neve / 100;
   ch.cabRes.gain.value = nv * 3.6; ch.cabGrit.gain.value = nv * 4.4; ch.cabFizz.gain.value = -nv * 4.8;
   ch.neve.curve = makeCurve(nv, 'tube'); ch.air.gain.value = (p.air / 100) * 4.6;
@@ -296,14 +312,14 @@ function applyDSPParams(ch) {
   ch.drumBody.gain.value = sl * 2.4; ch.drumSnap.gain.value = sl * 3.4;
   ch.ssl.threshold.value = -10 - sl * 14;
   ch.makeup.gain.value = 1.2 + (p.limit / 100) * 0.95;
+  ch.stereoPass.gain.value = state.monoCheck ? 0 : 1;
+  ch.monoPass.gain.value = state.monoCheck ? 1 : 0;
     }
     
-    
-
 function ensureAudio() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
-    ctx = new AC(); dsp = buildChain(ctx); analyser = ctx.createAnalyser();
+    ctx = new AC({ latencyHint:'playback' }); dsp = buildChain(ctx); analyser = ctx.createAnalyser();
     analyser.fftSize = 1024; dsp.out.connect(analyser); analyser.connect(ctx.destination);
     applyDSPParams(dsp);
   }
