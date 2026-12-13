@@ -299,22 +299,23 @@ function applyDSPParams(ch) {
   if (!ch) return;
   const p = state.params, on = state.masterOn && !state.abBypass;
   ch.wetGain.gain.value = on ? 1 : 0; ch.dryGain.gain.value = on ? 0 : 1;
-  ch.pLow.gain.value = (p.pultec / 100) * 4.8; ch.pDip.gain.value = -(p.pultec / 100) * 2.4;
-  ch.vSh.gain.value = (p.vocal / 100) * 4.2; ch.bMono.frequency.value = 40 + (p.mono / 100) * 125;
-  ch.deEss.gain.value = -((p.vocal + p.air) / 200) * 4.5;
-  const nv = p.neve / 100;
-  ch.cabRes.gain.value = nv * 3.6; ch.cabGrit.gain.value = nv * 4.4; ch.cabFizz.gain.value = -nv * 4.8;
-  ch.neve.curve = makeCurve(nv, 'tube'); ch.air.gain.value = (p.air / 100) * 4.6;
-  ch.roomMix.gain.value = 0.08 + (p.width / 100) * 0.28;
-  ch.width.gain.value = 0.65 + (p.width / 100) * 0.85;
+  ch.pLow.gain.value = (p.pultec / 100) * 4.5; ch.pDip.gain.value = -(p.pultec / 100) * 2.4;
+  ch.vSh.gain.value = (p.vocal / 100) * 5.2; ch.bMono.frequency.value = 45 + (p.mono / 100) * 135;
+  ch.deEss.gain.value = -((p.vocal + p.air) / 200) * 1.8;
+  const nv = (p.neve / 100) * 0.48;
+  ch.cabRes.gain.value = nv * 2.2; ch.cabGrit.gain.value = nv * 2.2; ch.cabFizz.gain.value = -nv * 3.5;
+  ch.neve.curve = makeCurve(nv, 'tube'); ch.air.gain.value = (p.air / 100) * 4.2;
+  ch.roomMix.gain.value = 0.04 + (p.width / 100) * 0.14;
+  ch.width.gain.value = 0.55 + (p.width / 100) * 0.65;
   const sl = p.ssl / 100;
-  ch.mudCut.gain.value = -1.5 - sl * 2.5;
-  ch.drumBody.gain.value = sl * 2.4; ch.drumSnap.gain.value = sl * 3.4;
+  ch.mudCut.gain.value = -1.8 - sl * 2.6;
+  ch.drumBody.gain.value = sl * 2.2; ch.drumSnap.gain.value = sl * 2.8;
   ch.ssl.threshold.value = -10 - sl * 14;
-  ch.makeup.gain.value = 1.2 + (p.limit / 100) * 0.95;
+  ch.makeup.gain.value = 1.15 + (p.limit / 100) * 0.9;
   ch.stereoPass.gain.value = state.monoCheck ? 0 : 1;
   ch.monoPass.gain.value = state.monoCheck ? 1 : 0;
     }
+    
     
 function ensureAudio() {
   if (!ctx) {
