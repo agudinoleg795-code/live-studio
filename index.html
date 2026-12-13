@@ -202,56 +202,91 @@ function setParam(id, val) {
 }
 function applyPreset(obj) { Object.keys(obj).forEach(k => setParam(k, obj[k])); }
 let ctx = null, sourceNode = null, dsp = null, analyser = null;
-function makeCurve(amt, softClip = false) {
+function makeCurve(amt, mode = 'tube') {
   const n = 44100, c = new Float32Array(n);
-  const drive = softClip ? 1.35 : (1 + amt * 2.2);
-  const norm = Math.tanh(drive);
+  if (mode === 'soft') {
+    const drive = 1.4, norm = Math.tanh(drive);
+    for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; c[i] = (Math.tanh(x * drive) / norm) * 0.89; }
+    return c;
+  }
+  const drive = 1 + amt * 3.4;
   for (let i = 0; i < n; i++) {
     const x = (i * 2) / n - 1;
-    c[i] = softClip ? (Math.tanh(x * drive) / norm) * 0.89 : (Math.tanh(x * drive) / norm);
+    const asym = x >= 0 ? Math.tanh(x * drive) : Math.tanh(x * drive * 0.82) * 1.06;
+    c[i] = asym / Math.tanh(drive);
   }
   return c;
 }
 function buildChain(ac) {
   const input = ac.createGain(), dryGain = ac.createGain(), wetGain = ac.createGain();
-  const preGain = ac.createGain(); preGain.gain.value = 0.55; // -5.2 dB headroom
+  const preGain = ac.createGain(); preGain.gain.value = 0.52;
   const sp = ac.createChannelSplitter(2), mid = ac.createGain(), side = ac.createGain(), invR = ac.createGain();
   invR.gain.value = -1;
   const g1 = ac.createGain(), g2 = ac.createGain(), g3 = ac.createGain(), g4 = ac.createGain();
   g1.gain.value = g2.gain.value = g3.gain.value = g4.gain.value = 0.5;
   sp.connect(g1, 0); sp.connect(g2, 1); g1.connect(mid); g2.connect(mid);
   sp.connect(g3, 0); sp.connect(invR, 1); invR.connect(g4); g3.connect(side); g4.connect(side);
-  const pLow = ac.createBiquadFilter(); pLow.type = 'lowshelf'; pLow.frequency.value = 60;
-  const pDip = ac.createBiquadFilter(); pDip.type = 'peaking'; pDip.frequency.value = 220; pDip.Q.value = 1.1;
-  const vSh = ac.createBiquadFilter(); vSh.type = 'peaking'; vSh.frequency.value = 2800; vSh.Q.value = 1.0;
+
+  // MID: упругая бочка/бас + чистый вокал в центре
+  const pLow = ac.createBiquadFilter(); pLow.type = 'lowshelf'; pLow.frequency.value = 62;
+  const pDip = ac.createBiquadFilter(); pDip.type = 'peaking'; pDip.frequency.value = 230; pDip.Q.value = 1.2;
+  const vSh = ac.createBiquadFilter(); vSh.type = 'peaking'; vSh.frequency.value = 2750; vSh.Q.value = 1.1;
   mid.connect(pLow); pLow.connect(pDip); pDip.connect(vSh);
-  const bMono = ac.createBiquadFilter(); bMono.type = 'highpass'; bMono.frequency.value = 110;
+
+  // SIDE: 4x12 кабинет + ламповый рык + живая комната (не трогая голос)
+  const bMono = ac.createBiquadFilter(); bMono.type = 'highpass'; bMono.frequency.value = 115;
+  const cabRes = ac.createBiquadFilter(); cabRes.type = 'peaking'; cabRes.frequency.value = 125; cabRes.Q.value = 1.8;
+  const cabGrit = ac.createBiquadFilter(); cabGrit.type = 'peaking'; cabGrit.frequency.value = 1450; cabGrit.Q.value = 1.3;
+  const cabFizz = ac.createBiquadFilter(); cabFizz.type = 'peaking'; cabFizz.frequency.value = 5600; cabFizz.Q.value = 1.4;
   const neve = ac.createWaveShaper(); neve.oversample = '4x';
-  const air = ac.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 12000;
+  const air = ac.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 11800;
+
+  // Короткая живая комната в Side (ранние отражения)
+  const d1 = ac.createDelay(0.1); d1.delayTime.value = 0.014;
+  const d2 = ac.createDelay(0.1); d2.delayTime.value = 0.023;
+  const roomLp = ac.createBiquadFilter(); roomLp.type = 'lowpass'; roomLp.frequency.value = 4200;
+  const roomMix = ac.createGain(); roomMix.gain.value = 0.16;
   const width = ac.createGain();
-  side.connect(bMono); bMono.connect(neve); neve.connect(air); air.connect(width);
+
+  side.connect(bMono); bMono.connect(cabRes); cabRes.connect(cabGrit); cabGrit.connect(cabFizz);
+  cabFizz.connect(neve); neve.connect(air); air.connect(width);
+  air.connect(d1); air.connect(d2); d1.connect(roomLp); d2.connect(roomLp); roomLp.connect(roomMix); roomMix.connect(width);
+
   const mg = ac.createChannelMerger(2), sInv = ac.createGain(); sInv.gain.value = -1;
   vSh.connect(mg, 0, 0); width.connect(mg, 0, 0);
   vSh.connect(mg, 0, 1); width.connect(sInv); sInv.connect(mg, 0, 1);
+
+  // Живой щелчок барабанов + SSL склейка + аналоговый лимитер
+  const drumBody = ac.createBiquadFilter(); drumBody.type = 'peaking'; drumBody.frequency.value = 175; drumBody.Q.value = 1.5;
+  const drumSnap = ac.createBiquadFilter(); drumSnap.type = 'peaking'; drumSnap.frequency.value = 3850; drumSnap.Q.value = 1.4;
   const ssl = ac.createDynamicsCompressor();
-  ssl.threshold.value = -18; ssl.knee.value = 18; ssl.ratio.value = 2.2; ssl.attack.value = 0.025; ssl.release.value = 0.22;
+  ssl.threshold.value = -17; ssl.knee.value = 16; ssl.ratio.value = 2.4; ssl.attack.value = 0.028; ssl.release.value = 0.19;
   const makeup = ac.createGain();
-  const softLim = ac.createWaveShaper(); softLim.oversample = '4x'; softLim.curve = makeCurve(1, true);
-  mg.connect(ssl); ssl.connect(makeup); makeup.connect(softLim); softLim.connect(wetGain);
+  const softLim = ac.createWaveShaper(); softLim.oversample = '4x'; softLim.curve = makeCurve(1, 'soft');
+
+  mg.connect(drumBody); drumBody.connect(drumSnap); drumSnap.connect(ssl);
+  ssl.connect(makeup); makeup.connect(softLim); softLim.connect(wetGain);
   input.connect(dryGain); input.connect(preGain); preGain.connect(sp);
   const out = ac.createGain(); dryGain.connect(out); wetGain.connect(out);
-  return { input, out, dryGain, wetGain, pLow, pDip, vSh, bMono, neve, air, width, ssl, makeup };
+  return { input, out, dryGain, wetGain, pLow, pDip, vSh, bMono, cabRes, cabGrit, cabFizz, neve, air, roomMix, width, drumBody, drumSnap, ssl, makeup };
 }
 function applyDSPParams(ch) {
   if (!ch) return;
   const p = state.params, on = state.masterOn && !state.abBypass;
   ch.wetGain.gain.value = on ? 1 : 0; ch.dryGain.gain.value = on ? 0 : 1;
-  ch.pLow.gain.value = (p.pultec / 100) * 4.5; ch.pDip.gain.value = -(p.pultec / 100) * 2.2;
-  ch.vSh.gain.value = (p.vocal / 100) * 3.8; ch.bMono.frequency.value = 35 + (p.mono / 100) * 125;
-  ch.neve.curve = makeCurve(p.neve / 100, false); ch.air.gain.value = (p.air / 100) * 4.2;
-  ch.width.gain.value = 0.65 + (p.width / 100) * 0.75; ch.ssl.threshold.value = -10 - (p.ssl / 100) * 14;
-  ch.makeup.gain.value = 1.15 + (p.limit / 100) * 0.95;
+  ch.pLow.gain.value = (p.pultec / 100) * 4.8; ch.pDip.gain.value = -(p.pultec / 100) * 2.4;
+  ch.vSh.gain.value = (p.vocal / 100) * 4.0; ch.bMono.frequency.value = 40 + (p.mono / 100) * 125;
+  const nv = p.neve / 100;
+  ch.cabRes.gain.value = nv * 3.5; ch.cabGrit.gain.value = nv * 4.2; ch.cabFizz.gain.value = -nv * 4.5;
+  ch.neve.curve = makeCurve(nv, 'tube'); ch.air.gain.value = (p.air / 100) * 4.5;
+  ch.roomMix.gain.value = 0.06 + (p.width / 100) * 0.22;
+  ch.width.gain.value = 0.65 + (p.width / 100) * 0.85;
+  const sl = p.ssl / 100;
+  ch.drumBody.gain.value = sl * 2.4; ch.drumSnap.gain.value = sl * 3.2;
+  ch.ssl.threshold.value = -10 - sl * 14;
+  ch.makeup.gain.value = 1.2 + (p.limit / 100) * 0.95;
     }
+    
     
 
 function ensureAudio() {
