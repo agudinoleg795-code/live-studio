@@ -948,16 +948,39 @@
 
         const rendered = await offlineCtx.startRendering();
         const wavBlob = encodeWav16(rendered);
-        const url = URL.createObjectURL(wavBlob);
+                const trackTitle = (document.getElementById('trackName').textContent || 'master').replace(/[^\w\а-яА-Я0-9_-]/g, '_');
+        const fileName = trackTitle + '_LIVE_STUDIO_MASTER.wav';
 
-        const a = document.createElement('a');
-        const trackTitle = document.getElementById('trackName').textContent || 'master';
-        a.href = url;
-        a.download = trackTitle + ' [LIVE_STUDIO_MASTER].wav';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) {
+          const reader = new FileReader();
+          reader.onloadend = async () => {
+            const base64Data = reader.result.split(',')[1];
+            const { Filesystem, Share } = window.Capacitor.Plugins;
+            const saved = await Filesystem.writeFile({
+              path: fileName,
+              data: base64Data,
+              directory: 'CACHE'
+            });
+            if (Share) {
+              await Share.share({
+                title: fileName,
+                url: saved.uri,
+                dialogTitle: 'Сохранить или отправить мастер WAV'
+              });
+            }
+          };
+          reader.readAsDataURL(wavBlob);
+        } else {
+          const url = URL.createObjectURL(wavBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+     }
+     
       } catch (err) {
         alert('Ошибка экспорта: ' + err.message);
       } finally {
