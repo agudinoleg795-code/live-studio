@@ -433,6 +433,96 @@ exportBtn.onclick = async () => {
   } catch (e) { alert('Ошибка: ' + e.message); }
   exportBtn.textContent = 'ЭКСПОРТ 16-BIT MASTER WAV';
 };
+    state.monoCheck = false;
+const monoBtn = document.getElementById('monoBtn');
+monoBtn.onclick = () => {
+  state.monoCheck = !state.monoCheck;
+  monoBtn.style.borderColor = state.monoCheck ? '#ef4444' : '#4b505b';
+  monoBtn.style.color = state.monoCheck ? '#fff' : '#e5e7eb';
+  applyDSPParams(dsp);
+};
+
+['m1', 'm2'].forEach(slot => {
+  const btn = document.getElementById(slot + 'Btn');
+  const saved = localStorage.getItem('ls_' + slot);
+  if (saved) btn.textContent = slot.toUpperCase() + ' ★';
+  let t = null, held = false;
+  btn.onpointerdown = () => {
+    held = false;
+    t = setTimeout(() => {
+      held = true;
+      localStorage.setItem('ls_' + slot, JSON.stringify(state.params));
+      btn.textContent = slot.toUpperCase() + ' ★';
+      btn.style.borderColor = '#22c55e';
+      setTimeout(() => btn.style.borderColor = '#4b505b', 600);
+    }, 650);
+  };
+  btn.onpointerup = () => {
+    clearTimeout(t);
+    if (!held) {
+      const data = localStorage.getItem('ls_' + slot);
+      if (data) applyPreset(JSON.parse(data));
+      else alert('Удерживай ' + slot.toUpperCase() + ' (0.7 сек), чтобы сохранить настройки');
+    }
+  };
+});
+
+document.getElementById('refInput').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const refBtn = document.getElementById('refBtn');
+  refBtn.childNodes[0].textContent = 'АНАЛИЗ...';
+  try {
+    ensureAudio();
+    const rb = await ctx.decodeAudioData(await f.arrayBuffer());
+    const len = Math.min(rb.length, rb.sampleRate * 20);
+    const off = new OfflineAudioContext(1, len, rb.sampleRate);
+    const s = off.createBufferSource(); s.buffer = rb;
+    const an = off.createAnalyser(); an.fftSize = 2048;
+    s.connect(an); an.connect(off.destination); s.start(0);
+    await off.startRendering();
+    const fd = new Uint8Array(an.frequencyBinCount); an.getByteFrequencyData(fd);
+    const avg = (a, z) => { let sum = 0; for (let i = a; i < z; i++) sum += fd[i]; return sum / (z - a || 1); };
+    const rLow = avg(2, 8), rMid = avg(12, 45), rHi = avg(180, 500);
+    const ch = rb.getChannelData(0); let sq = 0, st = Math.max(1, Math.floor(ch.length / 40000));
+    for (let i = 0; i < ch.length; i += st) sq += ch[i] * ch[i];
+    const rRms = Math.sqrt(sq / (ch.length / st));
+    applyPreset({
+      pultec: Math.min(85, Math.max(30, Math.round((rLow / 165) * 60))),
+      neve: 62,
+      vocal: Math.min(88, Math.max(55, Math.round((rMid / 135) * 76))),
+      ssl: 62,
+      air: Math.min(85, Math.max(30, Math.round((rHi / 85) * 55))),
+      limit: Math.min(88, Math.max(45, Math.round((rRms / 0.22) * 62))),
+      width: 60,
+      mono: 75
+    });
+    refBtn.childNodes[0].textContent = 'REF OK ✓';
+  } catch (err) { alert('Ошибка референса: ' + err.message); refBtn.childNodes[0].textContent = 'REF МАТЧ'; }
+});
+
+const lufsHistory = [];
+setInterval(() => {
+  if (!analyser || !state.playing) return;
+  const td = new Uint8Array(analyser.fftSize), fd = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteTimeDomainData(td); analyser.getByteFrequencyData(fd);
+  let sq = 0;
+  for (let i = 0; i < td.length; i++) { const v = (td[i] - 128) / 128; sq += v * v; }
+  const rms = Math.sqrt(sq / td.length);
+  if (rms > 0.0005) {
+    lufsHistory.push(sq / td.length);
+    if (lufsHistory.length > 30) lufsHistory.shift();
+    const meanSq = lufsHistory.reduce((a, b) => a + b, 0) / lufsHistory.length;
+    lufsEl.textContent = (10 * Math.log10(meanSq) - 0.7).toFixed(1);
+  }
+  c2d.fillStyle = 'rgba(56, 189, 248, 0.16)';
+  const bins = 64, bw = cv.width / bins;
+  for (let i = 0; i < bins; i++) {
+    const idx = Math.floor(Math.pow(i / bins, 1.7) * (fd.length * 0.65));
+    const h = (fd[idx] / 255) * cv.height;
+    c2d.fillRect(i * bw, cv.height - h, bw - 1, h);
+  }
+}, 100);
+    
 </script>
 </body>
 </html>
