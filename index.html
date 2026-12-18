@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>LIVE STUDIO</title>
+  <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
   <style>
     :root { --amber:#ff9d2e; --cyan:#38bdf8; --red:#ef4444; --violet:#a855f7; }
     * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
@@ -167,7 +168,11 @@
   </div>
   <div>
     <div class="modules-rack" id="modulesRack"></div>
-    <div class="export-btn" id="exportBtn">ЭКСПОРТ 16-BIT MASTER WAV</div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px;">
+  <div class="export-btn" id="exportBtn" style="margin-top:0;">ЭКСПОРТ WAV</div>
+  <div class="export-btn" id="exportMp3Btn" style="margin-top:0; border-color:#38bdf8; color:#fff;">ЭКСПОРТ MP3</div>
+    </div>
+    
     <div class="footer-hint">Поверни экран горизонтально для консоли • Удерживай A/B для сравнения</div>
   </div>
 </div>
@@ -180,12 +185,14 @@ const MODULES = [
   { id:'air', name:'AIR & SILK', desc:'Шёлковый верх тарелок', color:'#38bdf8', val:45 },
   { id:'limit', name:'PRO-L2 LIMIT', desc:'Плотность мастера', color:'#ef4444', val:55 },
   { id:'width', name:'SIDE WIDTH', desc:'Объём инструментов', color:'#a855f7', val:50 },
-  { id:'mono', name:'BASS MONO', desc:'Сборка баса в центр', color:'#ff9d2e', val:65 }
+  { id:'mono', name:'BASS MONO', desc:'Сборка баса в центр', color:'#ff9d2e', val:65 },
+  { id:'drums', name:'DRUM PUNCH', desc:'Плотность и атака барабанов', color:'#f97316', val:65 }
+    
 ];
 const PRESETS = {
-  live:{pultec:55,neve:45,vocal:75,ssl:50,air:45,limit:55,width:50,mono:65},
-  stream:{pultec:45,neve:35,vocal:80,ssl:60,air:55,limit:70,width:45,mono:75},
-  rock:{pultec:70,neve:65,vocal:70,ssl:72,air:50,limit:78,width:62,mono:80}
+  live:{pultec:55,neve:45,vocal:75,ssl:50,air:45,limit:55,width:50,mono:65,drums:65},
+  stream:{pultec:45,neve:35,vocal:80,ssl:60,air:55,limit:70,width:45,mono:75,drums:45},
+  rock:{pultec:70,neve:65,vocal:70,ssl:72,air:50,limit:78,width:62,mono:80,drums:85}
 };
 const state = {
   params: Object.fromEntries(MODULES.map(m => [m.id, m.val])),
@@ -310,15 +317,16 @@ function buildChain(ac) {
   const deEss = ac.createBiquadFilter(); deEss.type = 'peaking'; deEss.frequency.value = 7200; deEss.Q.value = 2.4;
   const harshCut = ac.createBiquadFilter(); harshCut.type = 'peaking'; harshCut.frequency.value = 3350; harshCut.Q.value = 2.2;
   const mudCut = ac.createBiquadFilter(); mudCut.type = 'peaking'; mudCut.frequency.value = 285; mudCut.Q.value = 1.6;
-  const drumBody = ac.createBiquadFilter(); drumBody.type = 'peaking'; drumBody.frequency.value = 175; drumBody.Q.value = 1.5;
-  const drumSnap = ac.createBiquadFilter(); drumSnap.type = 'peaking'; drumSnap.frequency.value = 3850; drumSnap.Q.value = 1.4;
+    const drumBody = ac.createBiquadFilter(); drumBody.type = 'peaking'; drumBody.frequency.value = 115; drumBody.Q.value = 1.4;
+  const drumPunch = ac.createBiquadFilter(); drumPunch.type = 'peaking'; drumPunch.frequency.value = 240; drumPunch.Q.value = 1.8;
+  const drumSnap = ac.createBiquadFilter(); drumSnap.type = 'peaking'; drumSnap.frequency.value = 3800; drumSnap.Q.value = 1.5;
   const ssl = ac.createDynamicsCompressor();
-  ssl.threshold.value = -17; ssl.knee.value = 16; ssl.ratio.value = 2.4; ssl.attack.value = 0.028; ssl.release.value = 0.19;
+  ssl.threshold.value = -17; ssl.knee.value = 12; ssl.ratio.value = 2.8; ssl.attack.value = 0.03; ssl.release.value = 0.18;
 
-  // Параллельная Нью-Йоркская ударная компрессия (NY Drum Crush)
   const nyComp = ac.createDynamicsCompressor();
-  nyComp.threshold.value = -28; nyComp.knee.value = 8; nyComp.ratio.value = 6.0; nyComp.attack.value = 0.008; nyComp.release.value = 0.11;
-  const nyMix = ac.createGain(); nyMix.gain.value = 0.22;
+  nyComp.threshold.value = -32; nyComp.knee.value = 6; nyComp.ratio.value = 8.0; nyComp.attack.value = 0.004; nyComp.release.value = 0.14;
+  const nySat = ac.createWaveShaper(); nySat.curve = makeCurve(0.28, 'tube');
+  const nyMix = ac.createGain(); nyMix.gain.value = 0.25;
 
   const makeup = ac.createGain();
   // Транзиент-клиппер перед лимитером (срезает острые иголки пиков без пампинга)
@@ -334,9 +342,10 @@ function buildChain(ac) {
   const monoMerger = ac.createChannelMerger(2), monoSum = ac.createGain(); monoSum.gain.value = 0.5;
   const stereoPass = ac.createGain(), monoPass = ac.createGain(); monoPass.gain.value = 0;
 
-  mg.connect(deEss); deEss.connect(harshCut); harshCut.connect(mudCut); mudCut.connect(drumBody); mudCut.connect(drumSnap);
-  drumSnap.connect(ssl); ssl.connect(makeup);
-  drumSnap.connect(nyComp); nyComp.connect(nyMix); nyMix.connect(makeup);
+    mg.connect(deEss); deEss.connect(harshCut); harshCut.connect(mudCut); mudCut.connect(drumBody);
+  drumBody.connect(drumPunch); drumPunch.connect(drumSnap); drumSnap.connect(ssl); ssl.connect(makeup);
+  drumSnap.connect(nyComp); nyComp.connect(nySat); nySat.connect(nyMix); nyMix.connect(makeup);
+    
   makeup.connect(tClip); tClip.connect(softLim); softLim.connect(outCeiling);
   outCeiling.connect(stereoPass); stereoPass.connect(wetGain);
   outCeiling.connect(monoSum); monoSum.connect(monoMerger, 0, 0); monoSum.connect(monoMerger, 0, 1);
@@ -344,7 +353,7 @@ function buildChain(ac) {
 
   input.connect(dryGain); input.connect(preGain); preGain.connect(sp);
   const out = ac.createGain(); dryGain.connect(out); wetGain.connect(out);
-  return { input, out, dryGain, wetGain, pLow, pDip, subHarm, vBox, vSh, vAir, midOpto, deEss, harshCut, bMono, tapeBump, cabRes, cabGrit, cabFizz, sidePocket, neve, tapeRoll, air, air3D, excMix, driftMix, roomMix, width, mudCut, drumBody, drumSnap, ssl, nyMix, makeup, stereoPass, monoPass };
+  return { input, out, dryGain, wetGain, pLow, pDip, subHarm, vBox, vSh, vAir, midOpto, deEss, harshCut, bMono, tapeBump, cabRes, cabGrit, cabFizz, sidePocket, neve, tapeRoll, air, air3D, excMix, driftMix, roomMix, width, mudCut, drumBody, drumPunch, drumSnap, ssl, nyMix, makeup, stereoPass, monoPass };
 }
 function applyDSPParams(ch) {
   if (!ch) return;
@@ -377,10 +386,14 @@ function applyDSPParams(ch) {
   ch.roomMix.gain.value = 0.04 + wd * (inst ? 0.18 : 0.14);
   ch.width.gain.value = (inst ? 0.65 : 0.55) + wd * (inst ? 0.75 : 0.65);
   const sl = p.ssl / 100;
-  ch.mudCut.gain.value = -1.8 - sl * 2.6;
-  ch.drumBody.gain.value = sl * (inst ? 2.5 : 2.0); ch.drumSnap.gain.value = sl * (inst ? 3.2 : 2.6);
-  ch.ssl.threshold.value = -10 - sl * 14;
-  ch.nyMix.gain.value = sl * (inst ? 0.38 : 0.32);
+  const dr = (p.drums ?? 65) / 100;
+  ch.mudCut.gain.value = -1.8 - sl * 2.4 - dr * 1.2;
+  ch.drumBody.gain.value = dr * (inst ? 3.2 : 4.2);
+  ch.drumPunch.gain.value = dr * (inst ? 2.0 : 2.8);
+  ch.drumSnap.gain.value = dr * (inst ? 3.5 : 4.5);
+  ch.ssl.threshold.value = -10 - sl * 14 - dr * 4;
+  ch.nyMix.gain.value = (sl * 0.25) + (dr * (inst ? 0.35 : 0.45));
+  
   ch.makeup.gain.value = 1.1 + (p.limit / 100) * 0.85;
   ch.stereoPass.gain.value = state.monoCheck ? 0 : 1;
   ch.monoPass.gain.value = state.monoCheck ? 1 : 0;
@@ -548,9 +561,62 @@ exportBtn.onclick = async () => {
       const a = document.createElement('a'); a.href = url; a.download = outName; a.click();
     }
   } catch (e) { alert('Ошибка: ' + e.message); }
-  exportBtn.textContent = 'ЭКСПОРТ 16-BIT MASTER WAV';
+  exportBtn.textContent = 'ЭКСПОРТ WAV';
 };
-    
+   document.getElementById('exportMp3Btn').onclick = async () => {
+  if (!state.buffer) return alert('Сначала загрузите трек');
+  if (typeof lamejs === 'undefined') return alert('Библиотека MP3 не загрузилась (проверьте интернет)');
+  const btn = document.getElementById('exportMp3Btn');
+  btn.textContent = 'РЕНДЕР MP3...';
+  await new Promise(r => setTimeout(r, 50));
+  try {
+    const off = new OfflineAudioContext(state.buffer.numberOfChannels, state.buffer.length, state.buffer.sampleRate);
+    const ch = buildChain(off); applyDSPParams(ch);
+    const s = off.createBufferSource(); s.buffer = state.buffer; s.connect(ch.input); ch.out.connect(off.destination);
+    s.start(); const ren = await off.startRendering();
+
+    const nc = ren.numberOfChannels, sr = ren.sampleRate, len = ren.length;
+    const mp3enc = new lamejs.Mp3Encoder(nc, sr, 320);
+    const mp3Data = [];
+    const left = ren.getChannelData(0);
+    const right = nc > 1 ? ren.getChannelData(1) : left;
+    const block = 1152;
+    const lInt = new Int16Array(block), rInt = new Int16Array(block);
+
+    for (let i = 0; i < len; i += block) {
+      const size = Math.min(block, len - i);
+      for (let j = 0; j < size; j++) {
+        lInt[j] = Math.max(-1, Math.min(1, left[i + j])) * 32767;
+        rInt[j] = Math.max(-1, Math.min(1, right[i + j])) * 32767;
+      }
+      const buf = nc > 1 ? mp3enc.encodeBuffer(lInt.subarray(0, size), rInt.subarray(0, size)) : mp3enc.encodeBuffer(lInt.subarray(0, size));
+      if (buf.length > 0) mp3Data.push(buf);
+    }
+    const endBuf = mp3enc.flush();
+    if (endBuf.length > 0) mp3Data.push(endBuf);
+
+    const blob = new Blob(mp3Data, { type: 'audio/mp3' });
+    const outName = state.fileName + '_MASTER_320kbps.mp3';
+    const FS = window.Capacitor?.Plugins?.Filesystem, SH = window.Capacitor?.Plugins?.Share;
+
+    if (FS) {
+      const arr = new Uint8Array(await blob.arrayBuffer());
+      await FS.writeFile({ path: outName, data: '', directory: 'CACHE' });
+      for (let i = 0; i < arr.length; i += 32768) {
+        let bin = '';
+        for (let j = i; j < Math.min(i + 32768, arr.length); j++) bin += String.fromCharCode(arr[j]);
+        await FS.appendFile({ path: outName, data: btoa(bin), directory: 'CACHE' });
+      }
+      const uriRes = await FS.getUri({ path: outName, directory: 'CACHE' });
+      if (SH) await SH.share({ title: outName, url: uriRes.uri });
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = outName; a.click();
+    }
+  } catch (e) { alert('Ошибка MP3: ' + e.message); }
+  btn.textContent = 'ЭКСПОРТ MP3';
+};
+
     
     state.monoCheck = false;
 const monoBtn = document.getElementById('monoBtn');
