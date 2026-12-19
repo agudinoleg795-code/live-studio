@@ -79,31 +79,32 @@
     .hw-btn.ab-btn.bypass { background:#3f2810; color:#fff; }
     .hw-btn.auto-btn { border-color:var(--amber); color:#fbbf24; }
     .hw-btn.preset.active { border-color:var(--cyan); background:#172a3a; color:#fff; }
-    .modules-rack { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
-    @media (min-width:540px) { .modules-rack { grid-template-columns:repeat(4,1fr); } }
-    .module-unit {
-      position:relative; background:linear-gradient(160deg,#353941 0%,#1c1e23 55%,#15171b 100%);
-      border:1px solid #4b505a; border-radius:8px; padding:10px 6px 8px;
-      display:flex; flex-direction:column; align-items:center;
-    }
-    .module-plate-top { background:#121417; border:1px solid #3c4049; border-radius:3px; padding:2px 7px; font-size:9px; font-weight:900; margin-bottom:8px; }
-    .knob-wrap { position:relative; width:82px; height:82px; display:flex; align-items:center; justify-content:center; touch-action:none; }
-    .knob-ring {
-      position:absolute; inset:0; border-radius:50%; pointer-events:none;
-      background:conic-gradient(from 225deg, var(--ring-color,#ff9d2e) calc(var(--pct,50)*2.7deg), #181a1f 0deg);
-      -webkit-mask:radial-gradient(transparent 61%, #000 63%); mask:radial-gradient(transparent 61%, #000 63%);
-    }
-    .knob-cap {
-      position:relative; width:54px; height:54px; border-radius:50%; pointer-events:none;
-      background:radial-gradient(circle at 35% 30%, #6b7280, #272a30 65%, #111317 100%);
-      border:2px solid #181a1e; transform:rotate(calc(-135deg + var(--pct,50)*2.7deg));
-    }
-    .knob-cap::after {
-      content:""; position:absolute; top:5px; left:50%; transform:translateX(-50%);
-      width:3px; height:11px; border-radius:2px; background:var(--ring-color,#ff9d2e);
-    }
-    .knob-val { font-size:13px; font-weight:800; margin-top:6px; }
-    .knob-desc { font-size:10px; color:#9ca3af; text-align:center; margin-top:2px; }
+    .modules-rack { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; }
+@media (min-width:540px) { .modules-rack { grid-template-columns:repeat(5,1fr); } }
+.module-unit {
+  position:relative; background:linear-gradient(180deg,#353941 0%,#1c1e23 55%,#14161a 100%);
+  border:1px solid #4b505a; border-radius:8px; padding:7px 4px 6px;
+  display:flex; flex-direction:column; align-items:center;
+}
+.module-plate-top { background:#121417; border:1px solid #3c4049; border-radius:4px; padding:2px 6px; margin-bottom:5px; font-size:9px; font-weight:800; letter-spacing:0.5px; color:#e5e7eb; }
+.knob-wrap { position:relative; width:64px; height:64px; display:flex; align-items:center; justify-content:center; }
+.knob-ring {
+  position:absolute; inset:0; border-radius:50%; pointer-events:none;
+  background:conic-gradient(from 225deg, var(--ring-color,#ff9d2e) calc(var(--pct,50)*2.7deg), #262a33 0);
+  -webkit-mask:radial-gradient(transparent 62%, #000 64%); mask:radial-gradient(transparent 62%, #000 64%);
+}
+.knob-cap {
+  position:relative; width:42px; height:42px; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle at 35% 30%, #6b7280, #272a30 65%, #111317 100%);
+  border:2px solid #181a1e; transform:rotate(calc(-135deg + var(--pct,50)*2.7deg));
+}
+.knob-cap::after {
+  content:""; position:absolute; top:4px; left:50%; transform:translateX(-50%);
+  width:2px; height:9px; border-radius:2px; background:var(--ring-color,#ff9d2e);
+}
+.knob-val { font-size:11px; font-weight:800; margin-top:4px; }
+.knob-desc { font-size:9px; color:#9ca3af; text-align:center; margin-top:1px; line-height:1.1; }
+
     .export-btn {
       width:100%; margin-top:8px; padding:13px; border-radius:8px; text-align:center;
       background:linear-gradient(180deg,#272b33 0%,#181b20 100%);
@@ -119,7 +120,7 @@
   <div class="metal-plate left-console">
     <div class="screw tl"></div><div class="screw tr"></div><div class="screw bl"></div><div class="screw br"></div>
     <div class="header-row">
-      <div><div class="brand-title">LIVE STUDIO</div><div class="brand-sub">VOCAL-SAFE STREAM CONSOLE</div></div>
+    <div class="brand-title">LIVE STUDIO</div><div class="brand-sub">VOCAL-SAFE STREAM CONSOLE</div></div>
       <div class="badge-16bit"><div class="led-dot"></div><div>16-BIT<br>MASTER</div></div>
     </div>
     <div class="display-screen">
@@ -150,10 +151,10 @@
       <div class="hw-btn ab-btn" id="abBtn">A/B</div>
     </div>
     <div class="preset-grid">
-      <div class="hw-btn auto-btn" id="autoBtn">⚡ АВТО</div>
-      <div class="hw-btn preset active" data-preset="live">ЖИВОЙ БЭНД</div>
-      <div class="hw-btn preset" data-preset="stream">СТРИМИНГ PRO</div>
-      <div class="hw-btn preset" data-preset="rock">ПЛОТНЫЙ РОК</div>
+      <div class="hw-btn auto-btn" id="autoBtn">⚡ AUTO</div>
+      <div class="hw-btn preset active" data-preset="live">ANALOG / STUDIO</div>
+      <div class="hw-btn preset" data-preset="stream">RADIO / AIR</div>
+      <div class="hw-btn preset" data-preset="rock">STAGE / DRIVE</div>
     </div>
         <div class="preset-grid">
       <div class="hw-btn" id="monoBtn">MONO</div>
@@ -186,13 +187,14 @@ const MODULES = [
   { id:'limit', name:'PRO-L2 LIMIT', desc:'Плотность мастера', color:'#ef4444', val:55 },
   { id:'width', name:'SIDE WIDTH', desc:'Объём инструментов', color:'#a855f7', val:50 },
   { id:'mono', name:'BASS MONO', desc:'Сборка баса в центр', color:'#ff9d2e', val:65 },
-  { id:'drums', name:'DRUM PUNCH', desc:'Плотность и атака барабанов', color:'#f97316', val:65 }
+  { id:'drums', name:'DRUM PUNCH', desc:'Плотность и атака барабанов', color:'#f97316', val:65 },
+  { id:'amp', name:'AMP & CAB', desc:'Кабинет 4x12 и анти-каша гитар', color:'#ec4899', val:60 }
     
 ];
 const PRESETS = {
-  live:{pultec:55,neve:45,vocal:75,ssl:50,air:45,limit:55,width:50,mono:65,drums:65},
-  stream:{pultec:45,neve:35,vocal:80,ssl:60,air:55,limit:70,width:45,mono:75,drums:45},
-  rock:{pultec:70,neve:65,vocal:70,ssl:72,air:50,limit:78,width:62,mono:80,drums:85}
+  live:{pultec:55,neve:45,vocal:75,ssl:50,air:45,limit:55,width:50,mono:65,drums:65,amp:60},
+  stream:{pultec:45,neve:35,vocal:80,ssl:60,air:55,limit:70,width:45,mono:75,drums:45,amp:40},
+  rock:{pultec:70,neve:65,vocal:70,ssl:72,air:50,limit:78,width:62,mono:80,drums:85,amp:85}
 };
 const state = {
   params: Object.fromEntries(MODULES.map(m => [m.id, m.val])),
@@ -302,10 +304,15 @@ function buildChain(ac) {
   const roomHp = ac.createBiquadFilter(); roomHp.type = 'highpass'; roomHp.frequency.value = 260;
   const roomMix = ac.createGain(); roomMix.gain.value = 0.22;
   const width = ac.createGain();
-
+  const ampLow = ac.createBiquadFilter(); ampLow.type = 'peaking'; ampLow.frequency.value = 145; ampLow.Q.value = 1.4;
+  const ampBox = ac.createBiquadFilter(); ampBox.type = 'peaking'; ampBox.frequency.value = 430; ampBox.Q.value = 2.0;
+  const ampFizz = ac.createBiquadFilter(); ampFizz.type = 'peaking'; ampFizz.frequency.value = 3600; ampFizz.Q.value = 1.8;
+  const ampSat = ac.createWaveShaper(); ampSat.curve = makeCurve(0.24, 'tube');
+     
   side.connect(bMono); bMono.connect(tapeBump); tapeBump.connect(cabRes); cabRes.connect(cabGrit);
   cabGrit.connect(cabFizz); cabFizz.connect(sidePocket); sidePocket.connect(neve);
-  neve.connect(tapeRoll); tapeRoll.connect(air); air.connect(air3D); air3D.connect(width);
+  neve.connect(tapeRoll); tapeRoll.connect(air); air.connect(ampLow); ampLow.connect(ampBox); ampBox.connect(ampSat); ampSat.connect(ampFizz); ampFizz.connect(air3D); air3D.connect(width);
+  
   neve.connect(excHp); excHp.connect(excSat); excSat.connect(excAir); excAir.connect(excMix); excMix.connect(width);
   air3D.connect(driftDelay); driftDelay.connect(driftMix); driftMix.connect(width);
   air3D.connect(roomHp); roomHp.connect(roomConv); roomConv.connect(roomMix); roomMix.connect(width);
@@ -353,7 +360,7 @@ function buildChain(ac) {
 
   input.connect(dryGain); input.connect(preGain); preGain.connect(sp);
   const out = ac.createGain(); dryGain.connect(out); wetGain.connect(out);
-  return { input, out, dryGain, wetGain, pLow, pDip, subHarm, vBox, vSh, vAir, midOpto, deEss, harshCut, bMono, tapeBump, cabRes, cabGrit, cabFizz, sidePocket, neve, tapeRoll, air, air3D, excMix, driftMix, roomMix, width, mudCut, drumBody, drumPunch, drumSnap, ssl, nyMix, makeup, stereoPass, monoPass };
+  return { input, out, dryGain, wetGain, pLow, pDip, subHarm, vBox, vSh, vAir, midOpto, deEss, harshCut, bMono, tapeBump, cabRes, cabGrit, cabFizz, sidePocket, neve, tapeRoll, air, air3D, excMix, driftMix, roomMix, width,ampLow, ampBox, ampFizz, deEss, harshCut, mudCut, drumBody, drumPunch, drumSnap, ssl, nyMix, makeup, stereoPass, monoPass };
 }
 function applyDSPParams(ch) {
   if (!ch) return;
@@ -393,7 +400,11 @@ function applyDSPParams(ch) {
   ch.drumSnap.gain.value = dr * (inst ? 3.5 : 4.5);
   ch.ssl.threshold.value = -10 - sl * 14 - dr * 4;
   ch.nyMix.gain.value = (sl * 0.25) + (dr * (inst ? 0.35 : 0.45));
-  
+  const am = (p.amp ?? 60) / 100;
+  ch.ampLow.gain.value = am * 3.4;
+  ch.ampBox.gain.value = -am * 2.8;
+  ch.ampFizz.gain.value = -am * 3.2;
+                                                          
   ch.makeup.gain.value = 1.1 + (p.limit / 100) * 0.85;
   ch.stereoPass.gain.value = state.monoCheck ? 0 : 1;
   ch.monoPass.gain.value = state.monoCheck ? 1 : 0;
