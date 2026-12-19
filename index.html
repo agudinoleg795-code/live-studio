@@ -190,12 +190,13 @@ const MODULES = [
   { id:'drums', name:'DRUM PUNCH', desc:'Плотность и атака барабанов', color:'#f97316', val:65 },
   { id:'amp', name:'AMP & CAB', desc:'Кабинет 4x12 и анти-каша гитар', color:'#ec4899', val:60 },
   { id:'body', name:'NY BODY', desc:'Плотность и тело (параллель)', color:'#ff9d2e', val:30 },
-    
+  { id:'tape', name:'TAPE WARM', desc:'Аналоговая лента и сатурация', color:'#f43f5e', val:25 },
+  
 ];
 const PRESETS = {
-  live:{pultec:55,neve:45,vocal:75,ssl:50,air:45,limit:55,width:50,mono:65,drums:65,amp:60,body:35},
-  stream:{pultec:45,neve:35,vocal:80,ssl:60,air:55,limit:70,width:45,mono:75,drums:45,amp:40,body:25},
-  rock:{pultec:70,neve:65,vocal:70,ssl:72,air:50,limit:78,width:62,mono:80,drums:85,amp:85,body:55}
+  live:{pultec:55,neve:45,vocal:75,ssl:50,air:45,limit:55,width:50,mono:65,drums:65,amp:60,body:35,tape:30},
+  stream:{pultec:45,neve:35,vocal:80,ssl:60,air:55,limit:70,width:45,mono:75,drums:45,amp:40,body:25,tape:20},
+  rock:{pultec:70,neve:65,vocal:70,ssl:72,air:50,limit:78,width:62,mono:80,drums:85,amp:85,body:55,tape:45}
 };
 const state = {
   params: Object.fromEntries(MODULES.map(m => [m.id, m.val])),
@@ -419,7 +420,8 @@ function applyDSPParams(ch) {
   ch.harshCut.gain.value = -1.0 - ((p.neve + p.limit) / 200) * 1.4;
 
   const nv = (p.neve / 100) * (inst ? 0.28 : 0.22);
-  ch.tapeBump.gain.value = (p.neve / 100) * (inst ? 1.8 : 1.4);
+  ch.tapeBump.gain.value = ((p.tape ?? 25) / 100) * 3.8;
+              
   ch.cabRes.gain.value = nv * 2.2;
   ch.cabGrit.gain.value = nv * 1.8;
   ch.neve.curve = makeCurve(nv, 'tube');
@@ -519,12 +521,12 @@ const relAB = () => { clearTimeout(abTimer); state.abBypass = abHeld ? false : !
 abBtn.onpointerup = relAB; abBtn.onpointercancel = relAB;
 
 const CLEAN_PRESETS = {
-  live:   { pultec: 36, neve: 32, vocal: 44, ssl: 38, air: 32, limit: 42, width: 34, mono: 58, drums: 48, amp: 24,body:35 },
-  stream: { pultec: 30, neve: 24, vocal: 52, ssl: 46, air: 38, limit: 50, width: 36, mono: 64, drums: 44, amp: 18,body:25 },
-  rock:   { pultec: 44, neve: 42, vocal: 40, ssl: 44, air: 30, limit: 46, width: 42, mono: 60, drums: 58, amp: 36,body:50 },
-  analog: { pultec: 36, neve: 32, vocal: 44, ssl: 38, air: 32, limit: 42, width: 34, mono: 58, drums: 48, amp: 24,body:35 },
-  radio:  { pultec: 30, neve: 24, vocal: 52, ssl: 46, air: 38, limit: 50, width: 36, mono: 64, drums: 44, amp: 18,body:25 },
-  stage:  { pultec: 44, neve: 42, vocal: 40, ssl: 44, air: 30, limit: 46, width: 42, mono: 60, drums: 58, amp: 36,body:50 }
+  live:   { pultec: 36, neve: 32, vocal: 44, ssl: 38, air: 32, limit: 42, width: 34, mono: 58, drums: 48, amp: 24,body:35,tape: 30 },
+  stream: { pultec: 30, neve: 24, vocal: 52, ssl: 46, air: 38, limit: 50, width: 36, mono: 64, drums: 44, amp: 18,body:25,tape: 20 },
+  rock:   { pultec: 44, neve: 42, vocal: 40, ssl: 44, air: 30, limit: 46, width: 42, mono: 60, drums: 58, amp: 36,body:50,tape: 45 },
+  analog: { pultec: 36, neve: 32, vocal: 44, ssl: 38, air: 32, limit: 42, width: 34, mono: 58, drums: 48, amp: 24,body:35,tape: 35 },
+  radio:  { pultec: 30, neve: 24, vocal: 52, ssl: 46, air: 38, limit: 50, width: 36, mono: 64, drums: 44, amp: 18,body:25,tape: 15 },
+  stage:  { pultec: 44, neve: 42, vocal: 40, ssl: 44, air: 30, limit: 46, width: 42, mono: 60, drums: 58, amp: 36,body:50,tape: 45 }
 };
 
 if (typeof PRESETS !== 'undefined') Object.assign(PRESETS, CLEAN_PRESETS);
@@ -587,7 +589,8 @@ document.getElementById('autoBtn').onclick = async () => {
       mono:   cl(56 + (m.lowR - 1.15) * 22),
       drums:  cl((46 + (m.crest - 4.0) * 4.5) * loudFactor),
       amp:    cl(24 * loudFactor),
-      body:  cl((32 + (m.crest - 4.0) * 5.0) * loudFactor)
+      body:  cl((32 + (m.crest - 4.0) * 5.0) * loudFactor),
+      tape:  cl((26 + (m.crest - 3.5) * 4.0) * loudFactor)
       
     });
 
@@ -671,7 +674,9 @@ exportBtn.onclick = async () => {
     const FS = window.Capacitor?.Plugins?.Filesystem, SH = window.Capacitor?.Plugins?.Share;
     if (FS) {
       const bytes = new Uint8Array(buf), chunk = 786432;
-      await FS.writeFile({ path: outName, data: '', directory: 'CACHE' });
+      try { await FS.deleteFile({ path: outName, directory: 'CACHE' }); } catch(_) {}
+     await FS.writeFile({ path: outName, data: '', directory: 'CACHE' });
+      
       for (let i = 0; i < bytes.length; i += chunk) {
         let bin = '', end = Math.min(i + chunk, bytes.length);
         for (let j = i; j < end; j++) bin += String.fromCharCode(bytes[j]);
