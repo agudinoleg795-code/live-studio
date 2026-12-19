@@ -309,9 +309,10 @@ function buildChain(ac) {
 
   const driftDelay = ac.createDelay(0.05); driftDelay.delayTime.value = 0.0018;
   const driftMix = ac.createGain(); driftMix.gain.value = 0.1;
-  const roomConv = ac.createConvolver(); roomConv.buffer = makeStudioIR(ac);
-  const roomHp = ac.createBiquadFilter(); roomHp.type = 'highpass'; roomHp.frequency.value = 320;
-  const roomMix = ac.createGain(); roomMix.gain.value = 0.08;
+  const roomConv = ac.createDelay(0.05); roomConv.delayTime.value = 0.014;
+  const roomHp = ac.createBiquadFilter(); roomHp.type = 'highpass'; roomHp.frequency.value = 420;
+  const roomMix = ac.createGain(); roomMix.gain.value = 0.06;
+  
   const width = ac.createGain();
   const ampLow = ac.createBiquadFilter(); ampLow.type = 'peaking'; ampLow.frequency.value = 145; ampLow.Q.value = 1.2;
   const ampBox = ac.createBiquadFilter(); ampBox.type = 'peaking'; ampBox.frequency.value = 430; ampBox.Q.value = 1.4;
@@ -330,15 +331,16 @@ function buildChain(ac) {
   midOpto.connect(mg, 0, 0); width.connect(mg, 0, 0);
   midOpto.connect(mg, 0, 1); width.connect(sInv); sInv.connect(mg, 0, 1);
 
-  const deEss = ac.createBiquadFilter(); deEss.type = 'peaking'; deEss.frequency.value = 7200; deEss.Q.value = 2.0;
-  const harshCut = ac.createBiquadFilter(); harshCut.type = 'peaking'; harshCut.frequency.value = 3350; harshCut.Q.value = 1.6;
-  const mudCut = ac.createBiquadFilter(); mudCut.type = 'peaking'; mudCut.frequency.value = 285; mudCut.Q.value = 1.9;
-  const drumBody = ac.createBiquadFilter(); drumBody.type = 'peaking'; drumBody.frequency.value = 75; drumBody.Q.value = 1.1;
-  const tomBody = ac.createBiquadFilter(); tomBody.type = 'peaking'; tomBody.frequency.value = 122; tomBody.Q.value = 1.4;
-  const drumPunch = ac.createBiquadFilter(); drumPunch.type = 'peaking'; drumPunch.frequency.value = 215; drumPunch.Q.value = 1.4;
-  const snareCrack = ac.createBiquadFilter(); snareCrack.type = 'peaking'; snareCrack.frequency.value = 2350; snareCrack.Q.value = 1.3;
-  const drumSnap = ac.createBiquadFilter(); drumSnap.type = 'peaking'; drumSnap.frequency.value = 4600; drumSnap.Q.value = 1.1;
-  const cymbalAir = ac.createBiquadFilter(); cymbalAir.type = 'highshelf'; cymbalAir.frequency.value = 14000;
+  const deEss = ac.createBiquadFilter(); deEss.type = 'peaking'; deEss.frequency.value = 6800; deEss.Q.value = 2.2;
+  const harshCut = ac.createBiquadFilter(); harshCut.type = 'peaking'; harshCut.frequency.value = 3250; harshCut.Q.value = 1.8;
+  const mudCut = ac.createBiquadFilter(); mudCut.type = 'peaking'; mudCut.frequency.value = 270; mudCut.Q.value = 2.0;
+  const drumBody = ac.createBiquadFilter(); drumBody.type = 'peaking'; drumBody.frequency.value = 74; drumBody.Q.value = 1.1;
+  const tomBody = ac.createBiquadFilter(); tomBody.type = 'peaking'; tomBody.frequency.value = 120; tomBody.Q.value = 1.4;
+  const drumPunch = ac.createBiquadFilter(); drumPunch.type = 'peaking'; drumPunch.frequency.value = 205; drumPunch.Q.value = 1.4;
+  const snareCrack = ac.createBiquadFilter(); snareCrack.type = 'peaking'; snareCrack.frequency.value = 1950; snareCrack.Q.value = 1.3;
+  const drumSnap = ac.createBiquadFilter(); drumSnap.type = 'peaking'; drumSnap.frequency.value = 4500; drumSnap.Q.value = 1.2;
+  const cymbalAir = ac.createBiquadFilter(); cymbalAir.type = 'highshelf'; cymbalAir.frequency.value = 14200;
+
   const tapeSmooth = ac.createBiquadFilter(); tapeSmooth.type = 'lowpass'; tapeSmooth.frequency.value = 15200; tapeSmooth.Q.value = 0.6;
   const ssl = ac.createDynamicsCompressor();
   ssl.threshold.value = -16; ssl.knee.value = 12; ssl.ratio.value = 2.6; ssl.attack.value = 0.042; ssl.release.value = 0.12;
@@ -515,11 +517,14 @@ const relAB = () => { clearTimeout(abTimer); state.abBypass = abHeld ? false : !
 abBtn.onpointerup = relAB; abBtn.onpointercancel = relAB;
 
 const CLEAN_PRESETS = {
-  live:   { pultec: 32, neve: 28, vocal: 42, ssl: 35, air: 34, limit: 38, width: 32, mono: 55, drums: 34, amp: 26 },
-  analog: { pultec: 36, neve: 44, vocal: 30, ssl: 38, air: 28, limit: 34, width: 28, mono: 50, drums: 30, amp: 22 },
-  radio:  { pultec: 26, neve: 24, vocal: 52, ssl: 48, air: 42, limit: 48, width: 36, mono: 65, drums: 38, amp: 24 },
-  stage:  { pultec: 40, neve: 38, vocal: 36, ssl: 42, air: 32, limit: 42, width: 40, mono: 60, drums: 44, amp: 38 }
+  live:   { pultec: 36, neve: 32, vocal: 44, ssl: 38, air: 32, limit: 42, width: 34, mono: 58, drums: 48, amp: 24 },
+  stream: { pultec: 30, neve: 24, vocal: 52, ssl: 46, air: 38, limit: 50, width: 36, mono: 64, drums: 44, amp: 18 },
+  rock:   { pultec: 44, neve: 42, vocal: 40, ssl: 44, air: 30, limit: 46, width: 42, mono: 60, drums: 58, amp: 36 },
+  analog: { pultec: 36, neve: 32, vocal: 44, ssl: 38, air: 32, limit: 42, width: 34, mono: 58, drums: 48, amp: 24 },
+  radio:  { pultec: 30, neve: 24, vocal: 52, ssl: 46, air: 38, limit: 50, width: 36, mono: 64, drums: 44, amp: 18 },
+  stage:  { pultec: 44, neve: 42, vocal: 40, ssl: 44, air: 30, limit: 46, width: 42, mono: 60, drums: 58, amp: 36 }
 };
+
 if (typeof PRESETS !== 'undefined') Object.assign(PRESETS, CLEAN_PRESETS);
 
 document.querySelectorAll('.preset').forEach(b => b.onclick = () => {
@@ -568,19 +573,20 @@ document.getElementById('autoBtn').onclick = async () => {
   try {
     const m = await analyzeTrack(state.buffer);
     const cl = v => Math.round(Math.max(15, Math.min(58, v)));
-    const loudFactor = m.rms > 0.25 ? 0.65 : 1.0;
+    const loudFactor = m.rms > 0.24 ? 0.72 : 1.0;
     applyPreset({
-      pultec: cl((34 + (1.15 - m.lowR) * 28) * loudFactor),
-      neve:   cl((30 + (1.05 - m.mudR) * 25) * loudFactor),
-      vocal:  cl(38 + (0.95 - m.midR) * 40),
-      ssl:    cl((34 + (m.mudR - 1.0) * 30 + (m.crest - 4.5) * 3) * loudFactor),
-      air:    cl(34 + (0.65 - m.hiR) * 45),
-      limit:  cl((38 + (0.22 - m.rms) * 140) * loudFactor),
-      width:  cl(32 + (0.38 - m.stereoRatio) * 35),
-      mono:   cl(52 + (m.lowR - 1.15) * 20),
-      drums:  cl((32 + (m.crest - 4.5) * 4) * loudFactor),
+      pultec: cl((36 + (1.15 - m.lowR) * 32) * loudFactor),
+      neve:   cl((30 + (1.05 - m.mudR) * 28) * loudFactor),
+      vocal:  cl(42 + (0.95 - m.midR) * 42),
+      ssl:    cl((36 + (m.mudR - 1.0) * 34 + (m.crest - 4.2) * 3.5) * loudFactor),
+      air:    cl(32 + (0.62 - m.hiR) * 40),
+      limit:  cl((42 + (0.21 - m.rms) * 145) * loudFactor),
+      width:  cl(34 + (0.38 - m.stereoRatio) * 38),
+      mono:   cl(56 + (m.lowR - 1.15) * 22),
+      drums:  cl((46 + (m.crest - 4.0) * 4.5) * loudFactor),
       amp:    cl(24 * loudFactor)
     });
+
   } catch (e) { applyPreset(CLEAN_PRESETS.live); }
   abtn.textContent = '⚡ АВТО';
 };
