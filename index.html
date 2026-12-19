@@ -341,7 +341,8 @@ function buildChain(ac) {
   const drumPunch = ac.createBiquadFilter(); drumPunch.type = 'peaking'; drumPunch.frequency.value = 205; drumPunch.Q.value = 1.4;
   const snareCrack = ac.createBiquadFilter(); snareCrack.type = 'peaking'; snareCrack.frequency.value = 1950; snareCrack.Q.value = 1.3;
   const drumSnap = ac.createBiquadFilter(); drumSnap.type = 'peaking'; drumSnap.frequency.value = 6200; drumSnap.Q.value = 1.2;
-  const cymbalAir = ac.createBiquadFilter(); cymbalAir.type = 'highshelf'; cymbalAir.frequency.value = 10200;
+  const cymbalAir = ac.createBiquadFilter(); cymbalAir.type = 'peaking'; cymbalAir.frequency.value = 10400; cymbalAir.Q.value = 2.4;
+  
 
   const tapeSmooth = ac.createBiquadFilter(); tapeSmooth.type = 'lowpass'; tapeSmooth.frequency.value = 15200; tapeSmooth.Q.value = 0.6;
   const ssl = ac.createDynamicsCompressor();
@@ -444,7 +445,7 @@ function applyDSPParams(ch) {
   ch.drumPunch.gain.value = dr * (inst ? 3.5 : 4.1);
   if (ch.snareCrack) ch.snareCrack.gain.value = dr * (inst ? 2.6 : 3.2);
   ch.drumSnap.gain.value = dr * (inst ? 1.8 : 2.2);
-  if (ch.cymbalAir) ch.cymbalAir.gain.value = dr * 1.35;
+  if (ch.cymbalAir) ch.cymbalAir.gain.value = dr * 2.2;
   
   ch.ssl.threshold.value = -12 - sl * 9 - dr * 4.0;
   ch.nyMix.gain.value = ((p.body ?? 30) / 100) * (inst ? 0.65 : 0.55);
