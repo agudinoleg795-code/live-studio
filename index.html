@@ -246,7 +246,24 @@ function makeStudioIR(ac) {
     }
   }
   return ir;
+  
 }
+  function makeDrumRoomIR(ac) {
+  const sr = ac.sampleRate, len = Math.floor(sr * 0.24);
+  const buf = ac.createBuffer(2, len, sr);
+  for (let c = 0; c < 2; c++) {
+    const ch = buf.getChannelData(c);
+    for (let i = 0; i < len; i++) {
+      const t = i / sr;
+      if (t < 0.018) { ch[i] = 0; continue; }
+      const env = Math.exp(-(t - 0.018) * 19);
+      const early = (i % (c === 0 ? 137 : 149) < 3) ? 0.65 : 0.25;
+      ch[i] = (Math.random() * 2 - 1) * env * early;
+    }
+  }
+  return buf;
+}
+  
 function buildChain(ac) {
   const input = ac.createGain(), dryGain = ac.createGain(), wetGain = ac.createGain();
   const preGain = ac.createGain(); preGain.gain.value = 0.52;
@@ -320,20 +337,21 @@ function buildChain(ac) {
   const tomBody = ac.createBiquadFilter(); tomBody.type = 'peaking'; tomBody.frequency.value = 122; tomBody.Q.value = 1.4;
   const drumPunch = ac.createBiquadFilter(); drumPunch.type = 'peaking'; drumPunch.frequency.value = 215; drumPunch.Q.value = 1.4;
   const snareCrack = ac.createBiquadFilter(); snareCrack.type = 'peaking'; snareCrack.frequency.value = 2350; snareCrack.Q.value = 1.3;
-  const drumSnap = ac.createBiquadFilter(); drumSnap.type = 'peaking'; drumSnap.frequency.value = 5400; drumSnap.Q.value = 1.3;
-  const cymbalAir = ac.createBiquadFilter(); cymbalAir.type = 'highshelf'; cymbalAir.frequency.value = 10500;
+  const drumSnap = ac.createBiquadFilter(); drumSnap.type = 'peaking'; drumSnap.frequency.value = 4600; drumSnap.Q.value = 1.1;
+  const cymbalAir = ac.createBiquadFilter(); cymbalAir.type = 'highshelf'; cymbalAir.frequency.value = 12500;
+  const tapeSmooth = ac.createBiquadFilter(); tapeSmooth.type = 'lowpass'; tapeSmooth.frequency.value = 15200; tapeSmooth.Q.value = 0.6;
   const ssl = ac.createDynamicsCompressor();
-  ssl.threshold.value = -16; ssl.knee.value = 10; ssl.ratio.value = 2.8; ssl.attack.value = 0.038; ssl.release.value = 0.11;
-
+  ssl.threshold.value = -16; ssl.knee.value = 12; ssl.ratio.value = 2.6; ssl.attack.value = 0.042; ssl.release.value = 0.12;
 
   const nyComp = ac.createDynamicsCompressor();
-  nyComp.threshold.value = -24; nyComp.knee.value = 5; nyComp.ratio.value = 7.5; nyComp.attack.value = 0.032; nyComp.release.value = 0.085;
+  nyComp.threshold.value = -24; nyComp.knee.value = 5; nyComp.ratio.value = 7.5; nyComp.attack.value = 0.034; nyComp.release.value = 0.085;
   const nySat = ac.createWaveShaper(); nySat.curve = makeCurve(0.28, 'tube');
   const nyMix = ac.createGain(); nyMix.gain.value = 0.18;
 
-  const drumRoomPre = ac.createDelay(0.05); drumRoomPre.delayTime.value = 0.020;
-  const drumRoomFilter = ac.createBiquadFilter(); drumRoomFilter.type = 'bandpass'; drumRoomFilter.frequency.value = 950; drumRoomFilter.Q.value = 0.8;
-  const drumRoomGain = ac.createGain(); drumRoomGain.gain.value = 0.06;
+  const drumRoomConv = ac.createConvolver(); drumRoomConv.buffer = makeDrumRoomIR(ac);
+  const drumRoomFilter = ac.createBiquadFilter(); drumRoomFilter.type = 'bandpass'; drumRoomFilter.frequency.value = 880; drumRoomFilter.Q.value = 0.7;
+  const drumRoomGain = ac.createGain(); drumRoomGain.gain.value = 0.12;
+
   const makeup = ac.createGain();
 
 
@@ -350,9 +368,11 @@ function buildChain(ac) {
 
     mg.connect(deEss); deEss.connect(harshCut); harshCut.connect(mudCut); mudCut.connect(drumBody);
   drumBody.connect(tomBody); tomBody.connect(drumPunch); drumPunch.connect(snareCrack);
-  snareCrack.connect(drumSnap); drumSnap.connect(cymbalAir); cymbalAir.connect(ssl); ssl.connect(makeup);
-  cymbalAir.connect(nyComp); nyComp.connect(nySat); nySat.connect(nyMix); nyMix.connect(makeup);
-  
+  snareCrack.connect(drumSnap); drumSnap.connect(cymbalAir); cymbalAir.connect(tapeSmooth);
+  tapeSmooth.connect(ssl); ssl.connect(makeup);
+  tapeSmooth.connect(nyComp); nyComp.connect(nySat); nySat.connect(nyMix); nyMix.connect(makeup);
+  nySat.connect(drumRoomConv); drumRoomConv.connect(drumRoomFilter); drumRoomFilter.connect(drumRoomGain); drumRoomGain.connect(makeup);
+
   makeup.connect(tClip); tClip.connect(softLim); softLim.connect(outCeiling);
   outCeiling.connect(stereoPass); stereoPass.connect(wetGain);
   outCeiling.connect(monoSum); monoSum.connect(monoMerger, 0, 0); monoSum.connect(monoMerger, 0, 1);
@@ -397,10 +417,10 @@ function applyDSPParams(ch) {
   ch.cabGrit.gain.value = nv * 1.8;
   ch.neve.curve = makeCurve(nv, 'tube');
 
-  const ar = p.air / 100;
-  ch.air.gain.value = ar * (inst ? 2.6 : 2.1);
-  ch.excMix.gain.value = ar * (inst ? 0.18 : 0.14);
-
+    const ar = p.air / 100;
+  ch.air.gain.value = ar * (inst ? 1.8 : 1.5);
+  ch.excMix.gain.value = ar * (inst ? 0.08 : 0.06);
+  
   const wd = p.width / 100;
   ch.air3D.gain.value = wd * (inst ? 2.0 : 1.5);
   ch.driftMix.gain.value = wd * (inst ? 0.16 : 0.12);
@@ -410,15 +430,15 @@ function applyDSPParams(ch) {
   const sl = p.ssl / 100;
   const dr = (p.drums ?? 35) / 100;
   ch.mudCut.gain.value = -1.8 - sl * 1.8 - dr * 2.4;
-  ch.drumBody.gain.value = dr * (inst ? 4.0 : 4.5);
-  if (ch.tomBody) ch.tomBody.gain.value = dr * (inst ? 2.8 : 3.2);
-  ch.drumPunch.gain.value = dr * (inst ? 3.4 : 4.0);
-  if (ch.snareCrack) ch.snareCrack.gain.value = dr * (inst ? 2.4 : 3.0);
-  ch.drumSnap.gain.value = dr * (inst ? 3.0 : 3.6);
-  if (ch.cymbalAir) ch.cymbalAir.gain.value = dr * (inst ? 2.2 : 2.6);
+  ch.drumBody.gain.value = dr * (inst ? 4.2 : 4.8);
+  if (ch.tomBody) ch.tomBody.gain.value = dr * (inst ? 3.0 : 3.4);
+  ch.drumPunch.gain.value = dr * (inst ? 3.5 : 4.1);
+  if (ch.snareCrack) ch.snareCrack.gain.value = dr * (inst ? 2.6 : 3.2);
+  ch.drumSnap.gain.value = dr * (inst ? 1.8 : 2.2);
+  if (ch.cymbalAir) ch.cymbalAir.gain.value = dr * (inst ? 1.1 : 1.4);
   ch.ssl.threshold.value = -12 - sl * 9 - dr * 4.0;
-  ch.nyMix.gain.value = (sl * 0.16) + (dr * (inst ? 0.34 : 0.40));
-  if (ch.drumRoomGain) ch.drumRoomGain.gain.value = dr * (inst ? 0.12 : 0.15);
+  ch.nyMix.gain.value = (sl * 0.16) + (dr * (inst ? 0.36 : 0.42));
+  if (ch.drumRoomGain) ch.drumRoomGain.gain.value = dr * (inst ? 0.18 : 0.22);
 
   const am = (p.amp ?? 30) / 100;
   ch.ampLow.gain.value = am * 1.8;
