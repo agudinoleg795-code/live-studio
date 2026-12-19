@@ -250,8 +250,8 @@ function makeStudioIR(ac) {
 function buildChain(ac) {
   const input = ac.createGain(), dryGain = ac.createGain(), wetGain = ac.createGain();
   const preGain = ac.createGain(); preGain.gain.value = 0.52;
-  const sp = ac.createChannelSplitter(2), mid = ac.createGain(), side = ac.createGain(), invR = ac.createGain();
-  invR.gain.value = -1;
+  const sp = ac.createChannelSplitter(2), mid = ac.createGain(), side = ac.createGain();
+  const invR = ac.createGain(); invR.gain.value = -1;
   const g1 = ac.createGain(), g2 = ac.createGain(), g3 = ac.createGain(), g4 = ac.createGain();
   g1.gain.value = g2.gain.value = g3.gain.value = g4.gain.value = 0.5;
   sp.connect(g1, 0); sp.connect(g2, 1); g1.connect(mid); g2.connect(mid);
@@ -263,37 +263,35 @@ function buildChain(ac) {
   const vSh = ac.createBiquadFilter(); vSh.type = 'peaking'; vSh.frequency.value = 2750; vSh.Q.value = 1.1;
   const vAir = ac.createBiquadFilter(); vAir.type = 'peaking'; vAir.frequency.value = 4800; vAir.Q.value = 0.9;
   const midOpto = ac.createDynamicsCompressor();
-  midOpto.threshold.value = -19; midOpto.knee.value = 18; midOpto.ratio.value = 2.0; midOpto.attack.value = 0.025; midOpto.release.value = 0.18;
+  midOpto.threshold.value = -19; midOpto.knee.value = 18; midOpto.ratio.value = 2.0;
+  midOpto.attack.value = 0.025; midOpto.release.value = 0.18;
 
   const subLp = ac.createBiquadFilter(); subLp.type = 'lowpass'; subLp.frequency.value = 95;
-  const subSat = ac.createWaveShaper(); subSat.curve = makeCurve(0.28, 'tube'); subSat.oversample = '4x';
+  const subSat = ac.createWaveShaper(); subSat.curve = makeCurve(0.25, 'tube');
   const subBp = ac.createBiquadFilter(); subBp.type = 'bandpass'; subBp.frequency.value = 130; subBp.Q.value = 1.2;
   const subHarm = ac.createGain(); subHarm.gain.value = 0.12;
 
   mid.connect(pLow); pLow.connect(pDip); pDip.connect(vBox); vBox.connect(vSh); vSh.connect(vAir); vAir.connect(midOpto);
   mid.connect(subLp); subLp.connect(subSat); subSat.connect(subBp); subBp.connect(subHarm); subHarm.connect(midOpto);
+
   const bMono = ac.createBiquadFilter(); bMono.type = 'highpass'; bMono.frequency.value = 115;
   const tapeBump = ac.createBiquadFilter(); tapeBump.type = 'peaking'; tapeBump.frequency.value = 82; tapeBump.Q.value = 1.1;
   const cabRes = ac.createBiquadFilter(); cabRes.type = 'peaking'; cabRes.frequency.value = 125; cabRes.Q.value = 1.5;
   const cabGrit = ac.createBiquadFilter(); cabGrit.type = 'peaking'; cabGrit.frequency.value = 1450; cabGrit.Q.value = 1.2;
   const cabFizz = ac.createBiquadFilter(); cabFizz.type = 'peaking'; cabFizz.frequency.value = 5600; cabFizz.Q.value = 1.4;
   const sidePocket = ac.createBiquadFilter(); sidePocket.type = 'peaking'; sidePocket.frequency.value = 2600; sidePocket.Q.value = 1.2;
-  const neve = ac.createWaveShaper(); neve.oversample = '4x';
+  const neve = ac.createWaveShaper(); neve.curve = makeCurve(0.2, 'tube'); neve.oversample = '2x';
   const tapeRoll = ac.createBiquadFilter(); tapeRoll.type = 'lowpass'; tapeRoll.frequency.value = 16500;
   const air = ac.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 11800;
   const air3D = ac.createBiquadFilter(); air3D.type = 'highshelf'; air3D.frequency.value = 4200;
 
   const excHp = ac.createBiquadFilter(); excHp.type = 'highpass'; excHp.frequency.value = 4500;
-  const excSat = ac.createWaveShaper(); excSat.curve = makeCurve(0.22, 'tube'); excSat.oversample = '4x';
+  const excSat = ac.createWaveShaper(); excSat.curve = makeCurve(0.2, 'tube');
   const excAir = ac.createBiquadFilter(); excAir.type = 'highpass'; excAir.frequency.value = 7800;
   const excMix = ac.createGain(); excMix.gain.value = 0.1;
 
   const driftDelay = ac.createDelay(0.05); driftDelay.delayTime.value = 0.0018;
-  const driftLfo = ac.createOscillator(); driftLfo.type = 'sine'; driftLfo.frequency.value = 0.35;
-  const driftDepth = ac.createGain(); driftDepth.gain.value = 0.00025;
-  driftLfo.connect(driftDepth); driftDepth.connect(driftDelay.delayTime); driftLfo.start(0);
-  const driftMix = ac.createGain(); driftMix.gain.value = 0.12;
-
+  const driftMix = ac.createGain(); driftMix.gain.value = 0.1;
   const roomConv = ac.createConvolver(); roomConv.buffer = makeStudioIR(ac);
   const roomHp = ac.createBiquadFilter(); roomHp.type = 'highpass'; roomHp.frequency.value = 320;
   const roomMix = ac.createGain(); roomMix.gain.value = 0.08;
@@ -301,11 +299,12 @@ function buildChain(ac) {
   const ampLow = ac.createBiquadFilter(); ampLow.type = 'peaking'; ampLow.frequency.value = 145; ampLow.Q.value = 1.2;
   const ampBox = ac.createBiquadFilter(); ampBox.type = 'peaking'; ampBox.frequency.value = 430; ampBox.Q.value = 1.4;
   const ampFizz = ac.createBiquadFilter(); ampFizz.type = 'peaking'; ampFizz.frequency.value = 3600; ampFizz.Q.value = 1.3;
-  const ampSat = ac.createWaveShaper(); ampSat.curve = makeCurve(0.16, 'tube'); ampSat.oversample = '4x';
+  const ampSat = ac.createWaveShaper(); ampSat.curve = makeCurve(0.15, 'tube');
 
   side.connect(bMono); bMono.connect(tapeBump); tapeBump.connect(cabRes); cabRes.connect(cabGrit);
   cabGrit.connect(cabFizz); cabFizz.connect(sidePocket); sidePocket.connect(neve);
-  neve.connect(tapeRoll); tapeRoll.connect(air); air.connect(ampLow); ampLow.connect(ampBox); ampBox.connect(ampFizz); ampFizz.connect(ampSat); ampSat.connect(air3D); air3D.connect(width);
+  neve.connect(tapeRoll); tapeRoll.connect(air); air.connect(ampLow); ampLow.connect(ampBox);
+  ampBox.connect(ampFizz); ampFizz.connect(ampSat); ampSat.connect(air3D); air3D.connect(width);
   neve.connect(excHp); excHp.connect(excSat); excSat.connect(excAir); excAir.connect(excMix); excMix.connect(width);
   air3D.connect(driftDelay); driftDelay.connect(driftMix); driftMix.connect(width);
   air3D.connect(roomHp); roomHp.connect(roomConv); roomConv.connect(roomMix); roomMix.connect(width);
@@ -325,13 +324,13 @@ function buildChain(ac) {
 
   const nyComp = ac.createDynamicsCompressor();
   nyComp.threshold.value = -28; nyComp.knee.value = 8; nyComp.ratio.value = 6.0; nyComp.attack.value = 0.015; nyComp.release.value = 0.12;
-  const nySat = ac.createWaveShaper(); nySat.curve = makeCurve(0.18, 'tube'); nySat.oversample = '4x';
+  const nySat = ac.createWaveShaper(); nySat.curve = makeCurve(0.16, 'tube');
   const nyMix = ac.createGain(); nyMix.gain.value = 0.14;
   const makeup = ac.createGain();
 
-  const tClip = ac.createWaveShaper(); tClip.oversample = '4x';
-  const tcArr = new Float32Array(4096);
-  for (let i = 0; i < 4096; i++) { const x = (i * 2) / 4096 - 1; tcArr[i] = Math.tanh(x * 1.15) / Math.tanh(1.15); }
+  const tClip = ac.createWaveShaper(); tClip.oversample = '2x';
+  const tcArr = new Float32Array(2048);
+  for (let i = 0; i < 2048; i++) { const x = (i * 2) / 2048 - 1; tcArr[i] = Math.tanh(x * 1.15) / Math.tanh(1.15); }
   tClip.curve = tcArr;
 
   const softLim = ac.createDynamicsCompressor();
@@ -358,6 +357,7 @@ function buildChain(ac) {
     makeup, stereoPass, monoPass
   };
 }
+
 function applyDSPParams(ch) {
   if (!ch) return;
   const p = state.params, on = state.masterOn && !state.abBypass, inst = !!state.instMode;
@@ -418,7 +418,7 @@ function applyDSPParams(ch) {
 function ensureAudio() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
-    ctx = new AC({ latencyHint: 'playback' });
+    ctx = new AC();
     dsp = buildChain(ctx);
     analyser = ctx.createAnalyser();
     analyser.fftSize = 1024;
@@ -426,8 +426,9 @@ function ensureAudio() {
     analyser.connect(ctx.destination);
     applyDSPParams(dsp);
   }
-  if (ctx.state === 'suspended') ctx.resume();
-}
+  if (ctx.state !== 'running') ctx.resume();
+    }
+                                      
 
 const fileInput = document.getElementById('fileInput'), trackTitle = document.getElementById('trackTitle'),
       playBtn = document.getElementById('playBtn'), seekBar = document.getElementById('seekBar'),
@@ -450,12 +451,14 @@ fileInput.addEventListener('change', async e => {
 
 function startPlay() {
   if (!state.buffer) return ensureAudio();
+  if (ctx.state !== 'running') ctx.resume();
   if (sourceNode) { try { sourceNode.stop(); } catch(_) {} }
   sourceNode = ctx.createBufferSource(); sourceNode.buffer = state.buffer; sourceNode.connect(dsp.input);
   const off = state.pauseOffset % state.buffer.duration;
   state.startTime = ctx.currentTime - off; sourceNode.start(0, off);
   state.playing = true; playBtn.textContent = '❚❚ ПАУЗА';
-}
+    }
+      
 
 function stopPlay() {
   if (sourceNode) { try { sourceNode.stop(); } catch(_) {} sourceNode = null; }
