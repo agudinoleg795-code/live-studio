@@ -427,8 +427,8 @@ function applyDSPParams(ch) {
   ch.neve.curve = makeCurve(nv, 'tube');
 
     const ar = p.air / 100;
-  ch.air.gain.value = ar * (inst ? 1.8 : 1.5);
-  ch.excMix.gain.value = ar * (inst ? 0.08 : 0.06);
+  ch.air.gain.value = ar * (inst ? 1.1 : 0.9);
+  ch.excMix.gain.value = ar * 0.015;
   
   const wd = p.width / 100;
   ch.air3D.gain.value = wd * (inst ? 2.0 : 1.5);
@@ -444,7 +444,8 @@ function applyDSPParams(ch) {
   ch.drumPunch.gain.value = dr * (inst ? 3.5 : 4.1);
   if (ch.snareCrack) ch.snareCrack.gain.value = dr * (inst ? 2.6 : 3.2);
   ch.drumSnap.gain.value = dr * (inst ? 1.8 : 2.2);
-  if (ch.cymbalAir) ch.cymbalAir.gain.value = dr * (inst ? 1.1 : 1.4);
+  if (ch.cymbalAir) ch.cymbalAir.gain.value = dr * 0.45;
+  
   ch.ssl.threshold.value = -12 - sl * 9 - dr * 4.0;
   ch.nyMix.gain.value = ((p.body ?? 30) / 100) * (inst ? 0.65 : 0.55);
   
@@ -586,7 +587,8 @@ document.getElementById('autoBtn').onclick = async () => {
       air:    cl(32 + (0.62 - m.hiR) * 40),
       limit:  cl((42 + (0.21 - m.rms) * 145) * loudFactor),
       width:  cl(34 + (0.38 - m.stereoRatio) * 38),
-      mono:   cl(56 + (m.lowR - 1.15) * 22),
+      mono:  cl(25 + (m.stereoRatio - 0.15) * 95 + (m.lowR - 1.0) * 30),
+      
       drums:  cl((46 + (m.crest - 4.0) * 4.5) * loudFactor),
       amp:    cl(24 * loudFactor),
       body:  cl((32 + (m.crest - 4.0) * 5.0) * loudFactor),
