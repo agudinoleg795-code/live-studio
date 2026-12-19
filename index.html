@@ -315,12 +315,16 @@ function buildChain(ac) {
 
   const deEss = ac.createBiquadFilter(); deEss.type = 'peaking'; deEss.frequency.value = 7200; deEss.Q.value = 2.0;
   const harshCut = ac.createBiquadFilter(); harshCut.type = 'peaking'; harshCut.frequency.value = 3350; harshCut.Q.value = 1.6;
-  const mudCut = ac.createBiquadFilter(); mudCut.type = 'peaking'; mudCut.frequency.value = 275; mudCut.Q.value = 1.8;
-  const drumBody = ac.createBiquadFilter(); drumBody.type = 'peaking'; drumBody.frequency.value = 78; drumBody.Q.value = 1.1;
-  const drumPunch = ac.createBiquadFilter(); drumPunch.type = 'peaking'; drumPunch.frequency.value = 195; drumPunch.Q.value = 1.3;
-  const drumSnap = ac.createBiquadFilter(); drumSnap.type = 'peaking'; drumSnap.frequency.value = 4800; drumSnap.Q.value = 1.2;
+  const mudCut = ac.createBiquadFilter(); mudCut.type = 'peaking'; mudCut.frequency.value = 285; mudCut.Q.value = 1.9;
+  const drumBody = ac.createBiquadFilter(); drumBody.type = 'peaking'; drumBody.frequency.value = 75; drumBody.Q.value = 1.1;
+  const tomBody = ac.createBiquadFilter(); tomBody.type = 'peaking'; tomBody.frequency.value = 122; tomBody.Q.value = 1.4;
+  const drumPunch = ac.createBiquadFilter(); drumPunch.type = 'peaking'; drumPunch.frequency.value = 215; drumPunch.Q.value = 1.4;
+  const snareCrack = ac.createBiquadFilter(); snareCrack.type = 'peaking'; snareCrack.frequency.value = 2350; snareCrack.Q.value = 1.3;
+  const drumSnap = ac.createBiquadFilter(); drumSnap.type = 'peaking'; drumSnap.frequency.value = 5400; drumSnap.Q.value = 1.3;
+  const cymbalAir = ac.createBiquadFilter(); cymbalAir.type = 'highshelf'; cymbalAir.frequency.value = 10500;
   const ssl = ac.createDynamicsCompressor();
   ssl.threshold.value = -16; ssl.knee.value = 10; ssl.ratio.value = 2.8; ssl.attack.value = 0.038; ssl.release.value = 0.11;
+
 
   const nyComp = ac.createDynamicsCompressor();
   nyComp.threshold.value = -24; nyComp.knee.value = 5; nyComp.ratio.value = 7.5; nyComp.attack.value = 0.032; nyComp.release.value = 0.085;
@@ -345,10 +349,10 @@ function buildChain(ac) {
   const stereoPass = ac.createGain(), monoPass = ac.createGain(); monoPass.gain.value = 0;
 
     mg.connect(deEss); deEss.connect(harshCut); harshCut.connect(mudCut); mudCut.connect(drumBody);
-  drumBody.connect(drumPunch); drumPunch.connect(drumSnap); drumSnap.connect(ssl); ssl.connect(makeup);
-  drumSnap.connect(nyComp); nyComp.connect(nySat); nySat.connect(nyMix); nyMix.connect(makeup);
-  nySat.connect(drumRoomPre); drumRoomPre.connect(drumRoomFilter); drumRoomFilter.connect(drumRoomGain); drumRoomGain.connect(makeup);
-      
+  drumBody.connect(tomBody); tomBody.connect(drumPunch); drumPunch.connect(snareCrack);
+  snareCrack.connect(drumSnap); drumSnap.connect(cymbalAir); cymbalAir.connect(ssl); ssl.connect(makeup);
+  cymbalAir.connect(nyComp); nyComp.connect(nySat); nySat.connect(nyMix); nyMix.connect(makeup);
+  
   makeup.connect(tClip); tClip.connect(softLim); softLim.connect(outCeiling);
   outCeiling.connect(stereoPass); stereoPass.connect(wetGain);
   outCeiling.connect(monoSum); monoSum.connect(monoMerger, 0, 0); monoSum.connect(monoMerger, 0, 1);
@@ -358,7 +362,7 @@ function buildChain(ac) {
   const out = ac.createGain(); dryGain.connect(out); wetGain.connect(out);
   return {
     input, out, dryGain, wetGain, pLow, pDip, subHarm, vBox, vSh, vAir, midOpto,
-    deEss, harshCut, mudCut, drumBody, drumPunch, drumSnap, ssl, nyMix,drumRoomGain,
+    deEss, harshCut, mudCut, drumBody, drumPunch, drumSnap,tomBody, snareCrack, cymbalAir, ssl, nyMix,drumRoomGain,
     tapeBump, cabRes, cabGrit, cabFizz, sidePocket, neve, air, air3D,
     excMix, driftMix, roomMix, width, bMono, ampLow, ampBox, ampFizz,
     makeup, stereoPass, monoPass
@@ -403,16 +407,19 @@ function applyDSPParams(ch) {
   ch.roomMix.gain.value = 0.015 + wd * (inst ? 0.06 : 0.04);
   ch.width.gain.value = (inst ? 0.72 : 0.65) + wd * 0.45;
 
-    const sl = p.ssl / 100;
+  const sl = p.ssl / 100;
   const dr = (p.drums ?? 35) / 100;
-  ch.mudCut.gain.value = -1.8 - sl * 1.8 - dr * 2.2;
-  ch.drumBody.gain.value = dr * (inst ? 4.2 : 4.8);
-  ch.drumPunch.gain.value = dr * (inst ? 3.2 : 3.8);
-  ch.drumSnap.gain.value = dr * (inst ? 2.8 : 3.4);
+  ch.mudCut.gain.value = -1.8 - sl * 1.8 - dr * 2.4;
+  ch.drumBody.gain.value = dr * (inst ? 4.0 : 4.5);
+  if (ch.tomBody) ch.tomBody.gain.value = dr * (inst ? 2.8 : 3.2);
+  ch.drumPunch.gain.value = dr * (inst ? 3.4 : 4.0);
+  if (ch.snareCrack) ch.snareCrack.gain.value = dr * (inst ? 2.4 : 3.0);
+  ch.drumSnap.gain.value = dr * (inst ? 3.0 : 3.6);
+  if (ch.cymbalAir) ch.cymbalAir.gain.value = dr * (inst ? 2.2 : 2.6);
   ch.ssl.threshold.value = -12 - sl * 9 - dr * 4.0;
-  ch.nyMix.gain.value = (sl * 0.16) + (dr * (inst ? 0.32 : 0.38));
-  if (ch.drumRoomGain) ch.drumRoomGain.gain.value = dr * (inst ? 0.11 : 0.14);
-  
+  ch.nyMix.gain.value = (sl * 0.16) + (dr * (inst ? 0.34 : 0.40));
+  if (ch.drumRoomGain) ch.drumRoomGain.gain.value = dr * (inst ? 0.12 : 0.15);
+
   const am = (p.amp ?? 30) / 100;
   ch.ampLow.gain.value = am * 1.8;
   ch.ampBox.gain.value = -am * 2.0;
