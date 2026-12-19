@@ -348,11 +348,12 @@ function buildChain(ac) {
   const nySat = ac.createWaveShaper(); nySat.curve = makeCurve(0.28, 'tube');
   const nyMix = ac.createGain(); nyMix.gain.value = 0.18;
 
-  const drumRoomConv = ac.createConvolver(); drumRoomConv.buffer = makeDrumRoomIR(ac);
+  const drumRoomDelay = ac.createDelay(0.05); drumRoomDelay.delayTime.value = 0.019;
   const drumRoomFilter = ac.createBiquadFilter(); drumRoomFilter.type = 'bandpass'; drumRoomFilter.frequency.value = 880; drumRoomFilter.Q.value = 0.7;
-  const drumRoomGain = ac.createGain(); drumRoomGain.gain.value = 0.12;
-
+  const drumRoomGain = ac.createGain(); drumRoomGain.gain.value = 0.14;
   const makeup = ac.createGain();
+    
+  
 
 
   const tClip = ac.createWaveShaper(); tClip.oversample = '2x';
@@ -371,7 +372,8 @@ function buildChain(ac) {
   snareCrack.connect(drumSnap); drumSnap.connect(cymbalAir); cymbalAir.connect(tapeSmooth);
   tapeSmooth.connect(ssl); ssl.connect(makeup);
   tapeSmooth.connect(nyComp); nyComp.connect(nySat); nySat.connect(nyMix); nyMix.connect(makeup);
-  nySat.connect(drumRoomConv); drumRoomConv.connect(drumRoomFilter); drumRoomFilter.connect(drumRoomGain); drumRoomGain.connect(makeup);
+  nySat.connect(drumRoomDelay); drumRoomDelay.connect(drumRoomFilter); drumRoomFilter.connect(drumRoomGain); drumRoomGain.connect(makeup);
+  
 
   makeup.connect(tClip); tClip.connect(softLim); softLim.connect(outCeiling);
   outCeiling.connect(stereoPass); stereoPass.connect(wetGain);
