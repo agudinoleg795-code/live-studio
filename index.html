@@ -257,62 +257,55 @@ function buildChain(ac) {
   sp.connect(g1, 0); sp.connect(g2, 1); g1.connect(mid); g2.connect(mid);
   sp.connect(g3, 0); sp.connect(invR, 1); invR.connect(g4); g3.connect(side); g4.connect(side);
 
-  // MID: упругая бочка/бас + MaxxBass гармонайзер + чистый вокал + оптический Mid-компрессор
   const pLow = ac.createBiquadFilter(); pLow.type = 'lowshelf'; pLow.frequency.value = 62;
   const pDip = ac.createBiquadFilter(); pDip.type = 'peaking'; pDip.frequency.value = 230; pDip.Q.value = 1.2;
-  const vBox = ac.createBiquadFilter(); vBox.type = 'peaking'; vBox.frequency.value = 340; vBox.Q.value = 1.5;
+  const vBox = ac.createBiquadFilter(); vBox.type = 'peaking'; vBox.frequency.value = 340; vBox.Q.value = 1.4;
   const vSh = ac.createBiquadFilter(); vSh.type = 'peaking'; vSh.frequency.value = 2750; vSh.Q.value = 1.1;
-  const vAir = ac.createBiquadFilter(); vAir.type = 'peaking'; vAir.frequency.value = 4800; vAir.Q.value = 1.2;
+  const vAir = ac.createBiquadFilter(); vAir.type = 'peaking'; vAir.frequency.value = 4800; vAir.Q.value = 0.9;
   const midOpto = ac.createDynamicsCompressor();
-  midOpto.threshold.value = -19; midOpto.knee.value = 18; midOpto.ratio.value = 2.0; midOpto.attack.value = 0.02; midOpto.release.value = 0.16;
+  midOpto.threshold.value = -19; midOpto.knee.value = 18; midOpto.ratio.value = 2.0; midOpto.attack.value = 0.025; midOpto.release.value = 0.18;
 
-  // MaxxBass: параллельные 2-я и 3-я гармоники баса (80-165 Гц)
   const subLp = ac.createBiquadFilter(); subLp.type = 'lowpass'; subLp.frequency.value = 95;
-  const subSat = ac.createWaveShaper(); subSat.curve = makeCurve(0.55, 'tube');
-  const subBp = ac.createBiquadFilter(); subBp.type = 'bandpass'; subBp.frequency.value = 130; subBp.Q.value = 1.1;
-  const subHarm = ac.createGain(); subHarm.gain.value = 0.22;
+  const subSat = ac.createWaveShaper(); subSat.curve = makeCurve(0.28, 'tube'); subSat.oversample = '4x';
+  const subBp = ac.createBiquadFilter(); subBp.type = 'bandpass'; subBp.frequency.value = 130; subBp.Q.value = 1.2;
+  const subHarm = ac.createGain(); subHarm.gain.value = 0.12;
 
   mid.connect(pLow); pLow.connect(pDip); pDip.connect(vBox); vBox.connect(vSh); vSh.connect(vAir); vAir.connect(midOpto);
   mid.connect(subLp); subLp.connect(subSat); subSat.connect(subBp); subBp.connect(subHarm); subHarm.connect(midOpto);
-
-    // SIDE: лента + кабинет + трансформатор + 3D-воздух + Exciter + дрейф + комната
   const bMono = ac.createBiquadFilter(); bMono.type = 'highpass'; bMono.frequency.value = 115;
-  const tapeBump = ac.createBiquadFilter(); tapeBump.type = 'peaking'; tapeBump.frequency.value = 82; tapeBump.Q.value = 1.6;
-  const cabRes = ac.createBiquadFilter(); cabRes.type = 'peaking'; cabRes.frequency.value = 125; cabRes.Q.value = 1.8;
-  const cabGrit = ac.createBiquadFilter(); cabGrit.type = 'peaking'; cabGrit.frequency.value = 1450; cabGrit.Q.value = 1.3;
+  const tapeBump = ac.createBiquadFilter(); tapeBump.type = 'peaking'; tapeBump.frequency.value = 82; tapeBump.Q.value = 1.1;
+  const cabRes = ac.createBiquadFilter(); cabRes.type = 'peaking'; cabRes.frequency.value = 125; cabRes.Q.value = 1.5;
+  const cabGrit = ac.createBiquadFilter(); cabGrit.type = 'peaking'; cabGrit.frequency.value = 1450; cabGrit.Q.value = 1.2;
   const cabFizz = ac.createBiquadFilter(); cabFizz.type = 'peaking'; cabFizz.frequency.value = 5600; cabFizz.Q.value = 1.4;
-  const sidePocket = ac.createBiquadFilter(); sidePocket.type = 'peaking'; sidePocket.frequency.value = 2850; sidePocket.Q.value = 1.3;
-  const neve = ac.createWaveShaper(); neve.oversample = ac instanceof OfflineAudioContext ? '2x' : 'none';
+  const sidePocket = ac.createBiquadFilter(); sidePocket.type = 'peaking'; sidePocket.frequency.value = 2600; sidePocket.Q.value = 1.2;
+  const neve = ac.createWaveShaper(); neve.oversample = '4x';
   const tapeRoll = ac.createBiquadFilter(); tapeRoll.type = 'lowpass'; tapeRoll.frequency.value = 16500;
   const air = ac.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 11800;
   const air3D = ac.createBiquadFilter(); air3D.type = 'highshelf'; air3D.frequency.value = 4200;
 
-  // Высокочастотный гармонический Exciter (воздух без шипения)
-  const excHp = ac.createBiquadFilter(); excHp.type = 'highpass'; excHp.frequency.value = 4200;
-  const excSat = ac.createWaveShaper(); excSat.curve = makeCurve(0.42, 'tube');
+  const excHp = ac.createBiquadFilter(); excHp.type = 'highpass'; excHp.frequency.value = 4500;
+  const excSat = ac.createWaveShaper(); excSat.curve = makeCurve(0.22, 'tube'); excSat.oversample = '4x';
   const excAir = ac.createBiquadFilter(); excAir.type = 'highpass'; excAir.frequency.value = 7800;
-  const excMix = ac.createGain(); excMix.gain.value = 0.18;
+  const excMix = ac.createGain(); excMix.gain.value = 0.1;
 
-  // Аналоговый микро-дрейф для синтов и гитар + студийная комната
-  const driftDelay = ac.createDelay(0.05); driftDelay.delayTime.value = 0.0028;
-  const driftLfo = ac.createOscillator(); driftLfo.type = 'sine'; driftLfo.frequency.value = 0.45;
-  const driftDepth = ac.createGain(); driftDepth.gain.value = 0.0007;
+  const driftDelay = ac.createDelay(0.05); driftDelay.delayTime.value = 0.0018;
+  const driftLfo = ac.createOscillator(); driftLfo.type = 'sine'; driftLfo.frequency.value = 0.35;
+  const driftDepth = ac.createGain(); driftDepth.gain.value = 0.00025;
   driftLfo.connect(driftDepth); driftDepth.connect(driftDelay.delayTime); driftLfo.start(0);
-  const driftMix = ac.createGain(); driftMix.gain.value = 0.25;
+  const driftMix = ac.createGain(); driftMix.gain.value = 0.12;
 
   const roomConv = ac.createConvolver(); roomConv.buffer = makeStudioIR(ac);
-  const roomHp = ac.createBiquadFilter(); roomHp.type = 'highpass'; roomHp.frequency.value = 260;
-  const roomMix = ac.createGain(); roomMix.gain.value = 0.22;
+  const roomHp = ac.createBiquadFilter(); roomHp.type = 'highpass'; roomHp.frequency.value = 320;
+  const roomMix = ac.createGain(); roomMix.gain.value = 0.08;
   const width = ac.createGain();
-  const ampLow = ac.createBiquadFilter(); ampLow.type = 'peaking'; ampLow.frequency.value = 145; ampLow.Q.value = 1.4;
-  const ampBox = ac.createBiquadFilter(); ampBox.type = 'peaking'; ampBox.frequency.value = 430; ampBox.Q.value = 2.0;
-  const ampFizz = ac.createBiquadFilter(); ampFizz.type = 'peaking'; ampFizz.frequency.value = 3600; ampFizz.Q.value = 1.8;
-  const ampSat = ac.createWaveShaper(); ampSat.curve = makeCurve(0.24, 'tube');
-     
+  const ampLow = ac.createBiquadFilter(); ampLow.type = 'peaking'; ampLow.frequency.value = 145; ampLow.Q.value = 1.2;
+  const ampBox = ac.createBiquadFilter(); ampBox.type = 'peaking'; ampBox.frequency.value = 430; ampBox.Q.value = 1.4;
+  const ampFizz = ac.createBiquadFilter(); ampFizz.type = 'peaking'; ampFizz.frequency.value = 3600; ampFizz.Q.value = 1.3;
+  const ampSat = ac.createWaveShaper(); ampSat.curve = makeCurve(0.16, 'tube'); ampSat.oversample = '4x';
+
   side.connect(bMono); bMono.connect(tapeBump); tapeBump.connect(cabRes); cabRes.connect(cabGrit);
   cabGrit.connect(cabFizz); cabFizz.connect(sidePocket); sidePocket.connect(neve);
-  neve.connect(tapeRoll); tapeRoll.connect(air); air.connect(ampLow); ampLow.connect(ampBox); ampBox.connect(ampSat); ampSat.connect(ampFizz); ampFizz.connect(air3D); air3D.connect(width);
-  
+  neve.connect(tapeRoll); tapeRoll.connect(air); air.connect(ampLow); ampLow.connect(ampBox); ampBox.connect(ampFizz); ampFizz.connect(ampSat); ampSat.connect(air3D); air3D.connect(width);
   neve.connect(excHp); excHp.connect(excSat); excSat.connect(excAir); excAir.connect(excMix); excMix.connect(width);
   air3D.connect(driftDelay); driftDelay.connect(driftMix); driftMix.connect(width);
   air3D.connect(roomHp); roomHp.connect(roomConv); roomConv.connect(roomMix); roomMix.connect(width);
@@ -321,38 +314,35 @@ function buildChain(ac) {
   midOpto.connect(mg, 0, 0); width.connect(mg, 0, 0);
   midOpto.connect(mg, 0, 1); width.connect(sInv); sInv.connect(mg, 0, 1);
 
-  const deEss = ac.createBiquadFilter(); deEss.type = 'peaking'; deEss.frequency.value = 7200; deEss.Q.value = 2.4;
-  const harshCut = ac.createBiquadFilter(); harshCut.type = 'peaking'; harshCut.frequency.value = 3350; harshCut.Q.value = 2.2;
-  const mudCut = ac.createBiquadFilter(); mudCut.type = 'peaking'; mudCut.frequency.value = 285; mudCut.Q.value = 1.6;
-    const drumBody = ac.createBiquadFilter(); drumBody.type = 'peaking'; drumBody.frequency.value = 115; drumBody.Q.value = 1.4;
-  const drumPunch = ac.createBiquadFilter(); drumPunch.type = 'peaking'; drumPunch.frequency.value = 240; drumPunch.Q.value = 1.8;
-  const drumSnap = ac.createBiquadFilter(); drumSnap.type = 'peaking'; drumSnap.frequency.value = 3800; drumSnap.Q.value = 1.5;
+  const deEss = ac.createBiquadFilter(); deEss.type = 'peaking'; deEss.frequency.value = 7200; deEss.Q.value = 2.0;
+  const harshCut = ac.createBiquadFilter(); harshCut.type = 'peaking'; harshCut.frequency.value = 3350; harshCut.Q.value = 1.6;
+  const mudCut = ac.createBiquadFilter(); mudCut.type = 'peaking'; mudCut.frequency.value = 285; mudCut.Q.value = 1.4;
+  const drumBody = ac.createBiquadFilter(); drumBody.type = 'peaking'; drumBody.frequency.value = 115; drumBody.Q.value = 1.3;
+  const drumPunch = ac.createBiquadFilter(); drumPunch.type = 'peaking'; drumPunch.frequency.value = 240; drumPunch.Q.value = 1.3;
+  const drumSnap = ac.createBiquadFilter(); drumSnap.type = 'peaking'; drumSnap.frequency.value = 3800; drumSnap.Q.value = 1.2;
   const ssl = ac.createDynamicsCompressor();
-  ssl.threshold.value = -17; ssl.knee.value = 12; ssl.ratio.value = 2.8; ssl.attack.value = 0.03; ssl.release.value = 0.18;
+  ssl.threshold.value = -16; ssl.knee.value = 12; ssl.ratio.value = 2.4; ssl.attack.value = 0.03; ssl.release.value = 0.15;
 
   const nyComp = ac.createDynamicsCompressor();
-  nyComp.threshold.value = -32; nyComp.knee.value = 6; nyComp.ratio.value = 8.0; nyComp.attack.value = 0.004; nyComp.release.value = 0.14;
-  const nySat = ac.createWaveShaper(); nySat.curve = makeCurve(0.28, 'tube');
-  const nyMix = ac.createGain(); nyMix.gain.value = 0.25;
-
+  nyComp.threshold.value = -28; nyComp.knee.value = 8; nyComp.ratio.value = 6.0; nyComp.attack.value = 0.015; nyComp.release.value = 0.12;
+  const nySat = ac.createWaveShaper(); nySat.curve = makeCurve(0.18, 'tube'); nySat.oversample = '4x';
+  const nyMix = ac.createGain(); nyMix.gain.value = 0.14;
   const makeup = ac.createGain();
-  // Транзиент-клиппер перед лимитером (срезает острые иголки пиков без пампинга)
-  const tClip = ac.createWaveShaper();
-  const tcArr = new Float32Array(2048);
-  for (let i = 0; i < 2048; i++) { const x = (i * 2) / 2048 - 1; tcArr[i] = Math.abs(x) < 0.78 ? x : Math.sign(x) * (0.78 + 0.22 * Math.tanh((Math.abs(x) - 0.78) / 0.22)); }
+
+  const tClip = ac.createWaveShaper(); tClip.oversample = '4x';
+  const tcArr = new Float32Array(4096);
+  for (let i = 0; i < 4096; i++) { const x = (i * 2) / 4096 - 1; tcArr[i] = Math.tanh(x * 1.15) / Math.tanh(1.15); }
   tClip.curve = tcArr;
 
   const softLim = ac.createDynamicsCompressor();
-  softLim.threshold.value = -2.2; softLim.knee.value = 6; softLim.ratio.value = 12;
-  softLim.attack.value = 0.003; softLim.release.value = 0.085;
-  const outCeiling = ac.createGain(); outCeiling.gain.value = 0.91;
+  softLim.threshold.value = -1.8; softLim.knee.value = 4; softLim.ratio.value = 16; softLim.attack.value = 0.002; softLim.release.value = 0.08;
+  const outCeiling = ac.createGain(); outCeiling.gain.value = 0.89;
   const monoMerger = ac.createChannelMerger(2), monoSum = ac.createGain(); monoSum.gain.value = 0.5;
   const stereoPass = ac.createGain(), monoPass = ac.createGain(); monoPass.gain.value = 0;
 
-    mg.connect(deEss); deEss.connect(harshCut); harshCut.connect(mudCut); mudCut.connect(drumBody);
+  mg.connect(deEss); deEss.connect(harshCut); harshCut.connect(mudCut); mudCut.connect(drumBody);
   drumBody.connect(drumPunch); drumPunch.connect(drumSnap); drumSnap.connect(ssl); ssl.connect(makeup);
   drumSnap.connect(nyComp); nyComp.connect(nySat); nySat.connect(nyMix); nyMix.connect(makeup);
-    
   makeup.connect(tClip); tClip.connect(softLim); softLim.connect(outCeiling);
   outCeiling.connect(stereoPass); stereoPass.connect(wetGain);
   outCeiling.connect(monoSum); monoSum.connect(monoMerger, 0, 0); monoSum.connect(monoMerger, 0, 1);
@@ -360,77 +350,91 @@ function buildChain(ac) {
 
   input.connect(dryGain); input.connect(preGain); preGain.connect(sp);
   const out = ac.createGain(); dryGain.connect(out); wetGain.connect(out);
-  return { input, out, dryGain, wetGain, pLow, pDip, subHarm, vBox, vSh, vAir, midOpto, deEss, harshCut, bMono, tapeBump, cabRes, cabGrit, cabFizz, sidePocket, neve, tapeRoll, air, air3D, excMix, driftMix, roomMix, width,ampLow, ampBox, ampFizz, deEss, harshCut, mudCut, drumBody, drumPunch, drumSnap, ssl, nyMix, makeup, stereoPass, monoPass };
+  return {
+    input, out, dryGain, wetGain, pLow, pDip, subHarm, vBox, vSh, vAir, midOpto,
+    deEss, harshCut, mudCut, drumBody, drumPunch, drumSnap, ssl, nyMix,
+    tapeBump, cabRes, cabGrit, cabFizz, sidePocket, neve, air, air3D,
+    excMix, driftMix, roomMix, width, bMono, ampLow, ampBox, ampFizz,
+    makeup, stereoPass, monoPass
+  };
 }
 function applyDSPParams(ch) {
   if (!ch) return;
   const p = state.params, on = state.masterOn && !state.abBypass, inst = !!state.instMode;
   ch.wetGain.gain.value = on ? 1 : 0;
-  ch.dryGain.gain.value = on ? 0 : Math.min(1.55, 0.95 + (p.limit / 100) * 0.55);
+  ch.dryGain.gain.value = on ? 0 : 0.55;
+
   const pl = p.pultec / 100;
-  ch.pLow.gain.value = pl * (inst ? 4.8 : 4.2); ch.pDip.gain.value = -pl * 2.4;
-  ch.subHarm.gain.value = pl * (inst ? 0.38 : 0.34);
+  ch.pLow.gain.value = pl * (inst ? 3.2 : 2.6);
+  ch.pDip.gain.value = -pl * 1.8;
+  ch.subHarm.gain.value = pl * (inst ? 0.22 : 0.16);
+
   const vc = p.vocal / 100;
-  ch.vBox.gain.value = inst ? -vc * 0.6 : -vc * 1.4;
-  ch.vSh.gain.value = inst ? vc * 1.8 : vc * 4.4;
-  ch.vAir.gain.value = inst ? vc * 1.5 : vc * 3.0;
-  ch.midOpto.threshold.value = inst ? -14 : (-12 - vc * 11);
-  ch.sidePocket.gain.value = inst ? 0 : (-vc * 2.8);
-  ch.bMono.frequency.value = 45 + (p.mono / 100) * 135;
-  ch.deEss.gain.value = inst ? 0 : -((p.vocal + p.air) / 200) * 0.8;
-  ch.harshCut.gain.value = -1.2 - ((p.neve + p.limit) / 200) * 1.6;
-  const nv = (p.neve / 100) * (inst ? 0.38 : 0.28);
-  ch.tapeBump.gain.value = (p.neve / 100) * (inst ? 3.0 : 2.4);
-  ch.cabRes.gain.value = nv * (inst ? 1.8 : 1.3); ch.cabGrit.gain.value = nv * (inst ? 1.8 : 1.3); ch.cabFizz.gain.value = -nv * 4.2;
+  ch.vBox.gain.value = inst ? -vc * 0.8 : -vc * 1.5;
+  ch.vSh.gain.value = inst ? vc * 1.0 : vc * 2.4;
+  ch.vAir.gain.value = inst ? vc * 0.9 : vc * 1.8;
+  ch.midOpto.threshold.value = inst ? -15 - (vc * 5) : -14 - (vc * 7);
+  ch.sidePocket.gain.value = inst ? 0 : (-vc * 2.2);
+
+  ch.bMono.frequency.value = 45 + (p.mono / 100) * 125;
+  ch.deEss.gain.value = inst ? 0 : -((p.vocal + p.air) / 200) * 2.2;
+  ch.harshCut.gain.value = -1.0 - ((p.neve + p.limit) / 200) * 1.4;
+
+  const nv = (p.neve / 100) * (inst ? 0.28 : 0.22);
+  ch.tapeBump.gain.value = (p.neve / 100) * (inst ? 1.8 : 1.4);
+  ch.cabRes.gain.value = nv * 2.2;
+  ch.cabGrit.gain.value = nv * 1.8;
   ch.neve.curve = makeCurve(nv, 'tube');
-  ch.tapeRoll.frequency.value = 18500 - (p.neve / 100) * 3500;
+
   const ar = p.air / 100;
-  ch.air.gain.value = ar * 3.6;
-  ch.excMix.gain.value = ar * (inst ? 0.34 : 0.28);
+  ch.air.gain.value = ar * (inst ? 2.6 : 2.1);
+  ch.excMix.gain.value = ar * (inst ? 0.18 : 0.14);
+
   const wd = p.width / 100;
-  ch.air3D.gain.value = wd * (inst ? 3.2 : 2.4);
-  ch.driftMix.gain.value = wd * (inst ? 0.38 : 0.32);
-  ch.roomMix.gain.value = 0.04 + wd * (inst ? 0.18 : 0.14);
-  ch.width.gain.value = (inst ? 0.65 : 0.55) + wd * (inst ? 0.75 : 0.65);
+  ch.air3D.gain.value = wd * (inst ? 2.0 : 1.5);
+  ch.driftMix.gain.value = wd * (inst ? 0.22 : 0.16);
+  ch.roomMix.gain.value = 0.03 + wd * (inst ? 0.12 : 0.08);
+  ch.width.gain.value = (inst ? 0.72 : 0.65) + wd * 0.45;
+
   const sl = p.ssl / 100;
-  const dr = (p.drums ?? 65) / 100;
-  ch.mudCut.gain.value = -1.8 - sl * 2.4 - dr * 1.2;
-  ch.drumBody.gain.value = dr * (inst ? 3.2 : 4.2);
-  ch.drumPunch.gain.value = dr * (inst ? 2.0 : 2.8);
-  ch.drumSnap.gain.value = dr * (inst ? 3.5 : 4.5);
-  ch.ssl.threshold.value = -10 - sl * 14 - dr * 4;
-  ch.nyMix.gain.value = (sl * 0.25) + (dr * (inst ? 0.35 : 0.45));
-  const am = (p.amp ?? 60) / 100;
-  ch.ampLow.gain.value = am * 3.4;
-  ch.ampBox.gain.value = -am * 2.8;
-  ch.ampFizz.gain.value = -am * 3.2;
-                                                          
-  ch.makeup.gain.value = 1.1 + (p.limit / 100) * 0.85;
+  const dr = (p.drums ?? 35) / 100;
+  ch.mudCut.gain.value = -1.2 - sl * 1.6 - dr * 1.0;
+  ch.drumBody.gain.value = dr * (inst ? 2.0 : 2.5);
+  ch.drumPunch.gain.value = dr * (inst ? 1.4 : 1.8);
+  ch.drumSnap.gain.value = dr * (inst ? 1.8 : 2.2);
+  ch.ssl.threshold.value = -12 - sl * 9 - dr * 3;
+  ch.nyMix.gain.value = (sl * 0.15) + (dr * (inst ? 0.14 : 0.18));
+
+  const am = (p.amp ?? 30) / 100;
+  ch.ampLow.gain.value = am * 1.8;
+  ch.ampBox.gain.value = -am * 2.0;
+  ch.ampFizz.gain.value = -am * 2.2;
+
+  ch.makeup.gain.value = 1.05 + (p.limit / 100) * 0.65;
   ch.stereoPass.gain.value = state.monoCheck ? 0 : 1;
   ch.monoPass.gain.value = state.monoCheck ? 1 : 0;
-    }
-    
-    
-    
-    
-    
-    
-    
-    
+}
+
 function ensureAudio() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
-    ctx = new AC({ latencyHint:'playback' }); dsp = buildChain(ctx); analyser = ctx.createAnalyser();
-    analyser.fftSize = 1024; dsp.out.connect(analyser); analyser.connect(ctx.destination);
+    ctx = new AC({ latencyHint: 'playback' });
+    dsp = buildChain(ctx);
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    dsp.out.connect(analyser);
+    analyser.connect(ctx.destination);
     applyDSPParams(dsp);
   }
   if (ctx.state === 'suspended') ctx.resume();
 }
+
 const fileInput = document.getElementById('fileInput'), trackTitle = document.getElementById('trackTitle'),
       playBtn = document.getElementById('playBtn'), seekBar = document.getElementById('seekBar'),
       curTimeEl = document.getElementById('curTime'), durTimeEl = document.getElementById('durTime'),
       exportBtn = document.getElementById('exportBtn');
 const fmt = s => !isFinite(s) || s < 0 ? '0:00' : Math.floor(s/60) + ':' + (Math.floor(s%60)<10?'0':'') + Math.floor(s%60);
+
 fileInput.addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; if (!f) return;
   stopPlay(); trackTitle.textContent = 'Загрузка: ' + f.name + '...';
@@ -443,31 +447,49 @@ fileInput.addEventListener('change', async e => {
   } catch (err) { trackTitle.textContent = 'Ошибка файла'; alert('Ошибка: ' + err.message); }
   fileInput.value = '';
 });
+
 function startPlay() {
-  if (!state.buffer) return; ensureAudio();
-  if (sourceNode) try { sourceNode.stop(); } catch(_) {}
+  if (!state.buffer) return ensureAudio();
+  if (sourceNode) { try { sourceNode.stop(); } catch(_) {} }
   sourceNode = ctx.createBufferSource(); sourceNode.buffer = state.buffer; sourceNode.connect(dsp.input);
   const off = state.pauseOffset % state.buffer.duration;
   state.startTime = ctx.currentTime - off; sourceNode.start(0, off);
   state.playing = true; playBtn.textContent = '❚❚ ПАУЗА';
 }
+
 function stopPlay() {
   if (sourceNode) { try { sourceNode.stop(); } catch(_) {} sourceNode = null; }
   if (state.playing && ctx) state.pauseOffset = ctx.currentTime - state.startTime;
   state.playing = false; playBtn.textContent = '▶ ПУСК';
 }
+
 playBtn.onclick = () => state.buffer ? (state.playing ? stopPlay() : startPlay()) : fileInput.click();
 seekBar.oninput = () => { if (!state.buffer) return; state.pauseOffset = (seekBar.value/1000)*state.buffer.duration; curTimeEl.textContent = fmt(state.pauseOffset); if (state.playing) startPlay(); };
 const masterBtn = document.getElementById('masterBtn'), abBtn = document.getElementById('abBtn');
-masterBtn.onclick = () => { state.masterOn = !state.masterOn; masterBtn.textContent = state.masterOn ? '● МАСТЕР: ВКЛ' : '○ МАСТЕР: ВЫКЛ'; masterBtn.classList.toggle('master-on', state.masterOn); applyDSPParams(dsp); };
+masterBtn.onclick = () => { state.masterOn = !state.masterOn; masterBtn.textContent = state.masterOn ? '●\nМАСТЕР:\nВКЛ' : '○\nМАСТЕР:\nВЫКЛ'; masterBtn.classList.toggle('active', state.masterOn); applyDSPParams(dsp); };
 let abTimer = null, abHeld = false;
-abBtn.onpointerdown = () => { abHeld = false; abTimer = setTimeout(() => { abHeld = true; state.abBypass = true; abBtn.classList.add('bypass'); applyDSPParams(dsp); }, 180); };
-const relAB = () => { clearTimeout(abTimer); state.abBypass = abHeld ? false : !state.abBypass; abBtn.classList.toggle('bypass', state.abBypass); applyDSPParams(dsp); };
+abBtn.onpointerdown = () => { abHeld = false; abTimer = setTimeout(() => { abHeld = true; state.abBypass = true; abBtn.classList.add('active'); applyDSPParams(dsp); }, 180); };
+const relAB = () => { clearTimeout(abTimer); state.abBypass = abHeld ? false : !state.abBypass; abBtn.classList.toggle('active', state.abBypass); applyDSPParams(dsp); };
 abBtn.onpointerup = relAB; abBtn.onpointercancel = relAB;
-document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.querySelectorAll('.preset').forEach(x => x.classList.remove('active')); b.classList.add('active'); if (PRESETS[b.dataset.preset]) applyPreset(PRESETS[b.dataset.preset]); });
+
+const CLEAN_PRESETS = {
+  live:   { pultec: 32, neve: 28, vocal: 42, ssl: 35, air: 34, limit: 38, width: 32, mono: 55, drums: 34, amp: 26 },
+  analog: { pultec: 36, neve: 44, vocal: 30, ssl: 38, air: 28, limit: 34, width: 28, mono: 50, drums: 30, amp: 22 },
+  radio:  { pultec: 26, neve: 24, vocal: 52, ssl: 48, air: 42, limit: 48, width: 36, mono: 65, drums: 38, amp: 24 },
+  stage:  { pultec: 40, neve: 38, vocal: 36, ssl: 42, air: 32, limit: 42, width: 40, mono: 60, drums: 44, amp: 38 }
+};
+if (typeof PRESETS !== 'undefined') Object.assign(PRESETS, CLEAN_PRESETS);
+
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.preset').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  const key = b.dataset.preset;
+  applyPreset(CLEAN_PRESETS[key] || PRESETS[key] || CLEAN_PRESETS.live);
+});
+
 async function analyzeTrack(ab) {
   const sr = ab.sampleRate, tot = ab.length, chs = ab.numberOfChannels;
-  const pts = [0.18, 0.48, 0.76], win = Math.min(sr * 5, Math.floor(tot / 3));
+  const pts = [0.18, 0.48, 0.76], win = Math.min(sr * 3, Math.floor(tot / 3));
   let sLow = 0, sMud = 0, sMid = 0, sHi = 0, sq = 0, pk = 0, sideSq = 0, midSq = 0, cnt = 0;
   for (const pt of pts) {
     const start = Math.max(0, Math.min(tot - win, Math.floor(tot * pt)));
@@ -499,61 +521,98 @@ async function analyzeTrack(ab) {
 }
 
 document.getElementById('autoBtn').onclick = async () => {
-  if (!state.buffer) return applyPreset(PRESETS.live);
+  if (!state.buffer) return applyPreset(CLEAN_PRESETS.live);
   const abtn = document.getElementById('autoBtn'); abtn.textContent = '⏳ СКАН...';
   try {
     const m = await analyzeTrack(state.buffer);
-    const cl = v => Math.round(Math.max(18, Math.min(88, v)));
+    const cl = v => Math.round(Math.max(15, Math.min(58, v)));
+    const loudFactor = m.rms > 0.25 ? 0.65 : 1.0;
     applyPreset({
-      pultec: cl(56 + (1.28 - m.lowR) * 58),
-      neve: cl(48 + (1.05 - m.mudR) * 35),
-      vocal: cl(64 + (0.96 - m.midR) * 65),
-      ssl: cl(52 + (m.mudR - 1.0) * 45 + (m.crest - 4.2) * 5),
-      air: cl(54 + (0.68 - m.hiR) * 72),
-      limit: cl(55 + (0.17 - m.rms) * 180 + (m.crest - 4.5) * 4),
-      width: cl(62 + (0.42 - m.stereoRatio) * 55),
-      mono: cl(68 + (m.lowR - 1.2) * 28)
+      pultec: cl((34 + (1.15 - m.lowR) * 28) * loudFactor),
+      neve:   cl((30 + (1.05 - m.mudR) * 25) * loudFactor),
+      vocal:  cl(38 + (0.95 - m.midR) * 40),
+      ssl:    cl((34 + (m.mudR - 1.0) * 30 + (m.crest - 4.5) * 3) * loudFactor),
+      air:    cl(34 + (0.65 - m.hiR) * 45),
+      limit:  cl((38 + (0.22 - m.rms) * 140) * loudFactor),
+      width:  cl(32 + (0.38 - m.stereoRatio) * 35),
+      mono:   cl(52 + (m.lowR - 1.15) * 20),
+      drums:  cl((32 + (m.crest - 4.5) * 4) * loudFactor),
+      amp:    cl(24 * loudFactor)
     });
-  } catch (e) { applyPreset(PRESETS.live); }
+  } catch (e) { applyPreset(CLEAN_PRESETS.live); }
   abtn.textContent = '⚡ АВТО';
 };
-    
-    
 const cv = document.getElementById('scopeCanvas'), c2d = cv.getContext('2d'), lufsEl = document.getElementById('lufsVal'), peakEl = document.getElementById('peakVal');
 const pills = Object.fromEntries(['kick','snare','vocal','guitars','cymbals'].map(k => [k, document.querySelector(`[data-band="${k}"]`)]));
-(function loop() {
+const lufsHistory = [];
+let lastUiTick = 0;
+
+(function loop(now) {
   requestAnimationFrame(loop);
-  if (state.playing && state.buffer && ctx) { const el = (ctx.currentTime - state.startTime) % state.buffer.duration; curTimeEl.textContent = fmt(el); seekBar.value = Math.round((el/state.buffer.duration)*1000); }
-  c2d.fillStyle = '#08090b'; c2d.fillRect(0, 0, cv.width, cv.height);
+  if (state.playing && state.buffer && ctx) {
+    const el = (ctx.currentTime - state.startTime) % state.buffer.duration;
+    curTimeEl.textContent = fmt(el);
+    seekBar.value = Math.round((el / state.buffer.duration) * 1000);
+  }
   if (!analyser || !state.playing) return;
+  if (now - lastUiTick < 50) return;
+  lastUiTick = now;
+
   const td = new Uint8Array(analyser.fftSize), fd = new Uint8Array(analyser.frequencyBinCount);
   analyser.getByteTimeDomainData(td); analyser.getByteFrequencyData(fd);
+
+  c2d.fillStyle = '#08090d'; c2d.fillRect(0, 0, cv.width, cv.height);
+  c2d.fillStyle = 'rgba(56, 189, 248, 0.16)';
+  const bins = 48, bw = cv.width / bins;
+  for (let i = 0; i < bins; i++) {
+    const idx = Math.floor(Math.pow(i / bins, 1.7) * (fd.length * 0.65));
+    const h = (fd[idx] / 255) * cv.height;
+    c2d.fillRect(i * bw, cv.height - h, bw - 1, h);
+  }
+
   c2d.lineWidth = 1.6; c2d.strokeStyle = state.abBypass ? '#9ca3af' : '#ff9d2e'; c2d.beginPath();
   let sq = 0, pk = 0, sl = cv.width / td.length;
-  for (let i = 0; i < td.length; i++) { const v = (td[i]-128)/128, a = Math.abs(v); if (a>pk) pk=a; sq+=v*v; const y=(v*0.85+1)*(cv.height/2); i===0?c2d.moveTo(0,y):c2d.lineTo(i*sl,y); }
+  for (let i = 0; i < td.length; i++) {
+    const v = (td[i] - 128) / 128, a = Math.abs(v); if (a > pk) pk = a; sq += v * v;
+    i === 0 ? c2d.moveTo(0, (1 - v) * cv.height * 0.5) : c2d.lineTo(i * sl, (1 - v) * cv.height * 0.5);
+  }
   c2d.stroke();
-  const rms = Math.sqrt(sq/td.length);
-  lufsEl.textContent = rms>0.0001 ? (20*Math.log10(rms)-0.7).toFixed(1) : '--.-';
-  peakEl.textContent = pk>0.0001 ? (20*Math.log10(pk)).toFixed(1) : '--.-';
-  pills.kick.classList.toggle('active', fd[2]>185); pills.snare.classList.toggle('active', fd[8]>165);
-  pills.vocal.classList.toggle('active', fd[38]>135); pills.guitars.classList.toggle('active', fd[22]>145); pills.cymbals.classList.toggle('active', fd[180]>95);
-})();
+
+  const meanSq = sq / td.length;
+  if (meanSq > 0.00005) {
+    lufsHistory.push(meanSq);
+    if (lufsHistory.length > 25) lufsHistory.shift();
+    const avgSq = lufsHistory.reduce((a, b) => a + b, 0) / lufsHistory.length;
+    lufsEl.textContent = (10 * Math.log10(avgSq) - 0.7).toFixed(1);
+  } else {
+    lufsEl.textContent = '--.-';
+  }
+  peakEl.textContent = pk > 0.0001 ? (20 * Math.log10(pk)).toFixed(1) : '--.-';
+
+  if (pills.kick) pills.kick.classList.toggle('active', fd[2] > 185);
+  if (pills.snare) pills.snare.classList.toggle('active', fd[8] > 165);
+  if (pills.vocal) pills.vocal.classList.toggle('active', fd[30] > 135);
+  if (pills.guitars) pills.guitars.classList.toggle('active', fd[22] > 145);
+  if (pills.cymbals) pills.cymbals.classList.toggle('active', fd[110] > 110);
+})(0);
+
 exportBtn.onclick = async () => {
-  if (!state.buffer) return alert('Сначала загрузите трек');
+  if (!state.buffer) return alert('Сначала загрузи трек');
   exportBtn.textContent = 'РЕНДЕРИНГ WAV...';
   await new Promise(r => setTimeout(r, 50));
   try {
     const off = new OfflineAudioContext(state.buffer.numberOfChannels, state.buffer.length, state.buffer.sampleRate);
     const ch = buildChain(off); applyDSPParams(ch);
-    const s = off.createBufferSource(); s.buffer = state.buffer; s.connect(ch.input); ch.out.connect(off.destination); s.start(0);
-    const ren = await off.startRendering();
+    const s = off.createBufferSource(); s.buffer = state.buffer; s.connect(ch.input); ch.out.connect(off.destination);
+    s.start(); const ren = await off.startRendering();
     const nc = ren.numberOfChannels, len = ren.length, ds = len * nc * 2;
     const buf = new ArrayBuffer(44 + ds), v = new DataView(buf);
     const ws = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
-    ws(0,'RIFF'); v.setUint32(4,36+ds,true); ws(8,'WAVE'); ws(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,nc,true);
-    v.setUint32(24,ren.sampleRate,true); v.setUint32(28,ren.sampleRate*nc*2,true); v.setUint16(32,nc*2,true); v.setUint16(34,16,true); ws(36,'data'); v.setUint32(40,ds,true);
+    ws(0,'RIFF'); v.setUint32(4,36+ds,true); ws(8,'WAVE'); ws(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true);
+    v.setUint16(22,nc,true); v.setUint32(24,ren.sampleRate,true); v.setUint32(28,ren.sampleRate*nc*2,true); v.setUint16(32,nc*2,true); v.setUint16(34,16,true);
+    ws(36,'data'); v.setUint32(40,ds,true);
     let o = 44; const chans = Array.from({length:nc}, (_,c) => ren.getChannelData(c));
-    for (let i = 0; i < len; i++) for (let c = 0; c < nc; c++) { const x = Math.max(-1, Math.min(1, chans[c][i])); v.setInt16(o, x < 0 ? x * 0x8000 : x * 0x7FFF, true); o += 2; }
+    for (let i = 0; i < len; i++) for (let c = 0; c < nc; c++) { const x = Math.max(-1, Math.min(1, chans[c][i])); v.setInt16(o, x < 0 ? x*0x8000 : x*0x7FFF, true); o += 2; }
     const outName = state.fileName + '_MASTER_16bit.wav';
     const FS = window.Capacitor?.Plugins?.Filesystem, SH = window.Capacitor?.Plugins?.Share;
     if (FS) {
@@ -574,8 +633,8 @@ exportBtn.onclick = async () => {
   } catch (e) { alert('Ошибка: ' + e.message); }
   exportBtn.textContent = 'ЭКСПОРТ WAV';
 };
-   document.getElementById('exportMp3Btn').onclick = async () => {
-  if (!state.buffer) return alert('Сначала загрузите трек');
+document.getElementById('exportMp3Btn').onclick = async () => {
+  if (!state.buffer) return alert('Сначала загрузи трек');
   if (typeof lamejs === 'undefined') return alert('Библиотека MP3 не загрузилась (проверьте интернет)');
   const btn = document.getElementById('exportMp3Btn');
   btn.textContent = 'РЕНДЕР MP3...';
@@ -585,7 +644,6 @@ exportBtn.onclick = async () => {
     const ch = buildChain(off); applyDSPParams(ch);
     const s = off.createBufferSource(); s.buffer = state.buffer; s.connect(ch.input); ch.out.connect(off.destination);
     s.start(); const ren = await off.startRendering();
-
     const nc = ren.numberOfChannels, sr = ren.sampleRate, len = ren.length;
     const mp3enc = new lamejs.Mp3Encoder(nc, sr, 320);
     const mp3Data = [];
@@ -593,7 +651,6 @@ exportBtn.onclick = async () => {
     const right = nc > 1 ? ren.getChannelData(1) : left;
     const block = 1152;
     const lInt = new Int16Array(block), rInt = new Int16Array(block);
-
     for (let i = 0; i < len; i += block) {
       const size = Math.min(block, len - i);
       for (let j = 0; j < size; j++) {
@@ -605,11 +662,9 @@ exportBtn.onclick = async () => {
     }
     const endBuf = mp3enc.flush();
     if (endBuf.length > 0) mp3Data.push(endBuf);
-
     const blob = new Blob(mp3Data, { type: 'audio/mp3' });
     const outName = state.fileName + '_MASTER_320kbps.mp3';
     const FS = window.Capacitor?.Plugins?.Filesystem, SH = window.Capacitor?.Plugins?.Share;
-
     if (FS) {
       const arr = new Uint8Array(await blob.arrayBuffer());
       await FS.writeFile({ path: outName, data: '', directory: 'CACHE' });
@@ -628,8 +683,7 @@ exportBtn.onclick = async () => {
   btn.textContent = 'ЭКСПОРТ MP3';
 };
 
-    
-    state.monoCheck = false;
+state.monoCheck = false;
 const monoBtn = document.getElementById('monoBtn');
 monoBtn.onclick = () => {
   state.monoCheck = !state.monoCheck;
@@ -671,46 +725,25 @@ document.getElementById('refInput').addEventListener('change', async e => {
     ensureAudio();
     const rb = await ctx.decodeAudioData(await f.arrayBuffer());
     const refM = await analyzeTrack(rb);
-    const curM = state.buffer ? await analyzeTrack(state.buffer) : { lowR: 1.15, mudR: 1.0, midR: 0.95, hiR: 0.72, rms: 0.16, stereoRatio: 0.45 };
-    const cl = v => Math.round(Math.max(18, Math.min(88, v)));
+    const curM = state.buffer ? await analyzeTrack(state.buffer) : { lowR: 1.15, mudR: 1.0, midR: 0.95, hiR: 0.65, rms: 0.18, stereoRatio: 0.38 };
+    const cl = v => Math.round(Math.max(15, Math.min(60, v)));
     applyPreset({
-      pultec: cl(52 + (refM.lowR - curM.lowR) * 85),
-      neve: cl(50 + (curM.mudR - refM.mudR) * 55),
-      vocal: cl(62 + (refM.midR - curM.midR) * 90),
-      ssl: cl(54 + (curM.mudR - refM.mudR) * 45 + (refM.rms - curM.rms) * 95),
-      air: cl(50 + (refM.hiR - curM.hiR) * 95),
-      limit: cl(56 + (refM.rms - curM.rms) * 240),
-      width: cl(58 + (refM.stereoRatio - curM.stereoRatio) * 85),
-      mono: cl(70 + (refM.lowR - 1.15) * 30)
+      pultec: cl(34 + (refM.lowR - curM.lowR) * 45),
+      neve:   cl(30 + (curM.mudR - refM.mudR) * 35),
+      vocal:  cl(38 + (refM.midR - curM.midR) * 50),
+      ssl:    cl(34 + (curM.mudR - refM.mudR) * 30 + (refM.rms - curM.rms) * 55),
+      air:    cl(34 + (refM.hiR - curM.hiR) * 55),
+      limit:  cl(38 + (refM.rms - curM.rms) * 140),
+      width:  cl(32 + (refM.stereoRatio - curM.stereoRatio) * 50),
+      mono:   cl(52 + (refM.lowR - 1.15) * 20),
+      drums:  34,
+      amp:    24
     });
     refBtn.childNodes[0].textContent = 'REF OK ✓';
   } catch (err) { alert('Ошибка референса: ' + err.message); refBtn.childNodes[0].textContent = 'REF МАТЧ'; }
 });
-    
 
-const lufsHistory = [];
-setInterval(() => {
-  if (!analyser || !state.playing) return;
-  const td = new Uint8Array(analyser.fftSize), fd = new Uint8Array(analyser.frequencyBinCount);
-  analyser.getByteTimeDomainData(td); analyser.getByteFrequencyData(fd);
-  let sq = 0;
-  for (let i = 0; i < td.length; i++) { const v = (td[i] - 128) / 128; sq += v * v; }
-  const rms = Math.sqrt(sq / td.length);
-  if (rms > 0.0005) {
-    lufsHistory.push(sq / td.length);
-    if (lufsHistory.length > 30) lufsHistory.shift();
-    const meanSq = lufsHistory.reduce((a, b) => a + b, 0) / lufsHistory.length;
-    lufsEl.textContent = (10 * Math.log10(meanSq) - 0.7).toFixed(1);
-  }
-  c2d.fillStyle = 'rgba(56, 189, 248, 0.16)';
-  const bins = 64, bw = cv.width / bins;
-  for (let i = 0; i < bins; i++) {
-    const idx = Math.floor(Math.pow(i / bins, 1.7) * (fd.length * 0.65));
-    const h = (fd[idx] / 255) * cv.height;
-    c2d.fillRect(i * bw, cv.height - h, bw - 1, h);
-  }
-}, 100);
-   state.instMode = false;
+state.instMode = false;
 const modeBtn = document.getElementById('modeBtn');
 modeBtn.onclick = () => {
   state.instMode = !state.instMode;
@@ -719,7 +752,16 @@ modeBtn.onclick = () => {
   modeBtn.style.color = state.instMode ? '#fcd34d' : '#7dd3fc';
   applyDSPParams(dsp);
 };
-    
 </script>
 </body>
 </html>
+
+  
+  
+    
+    
+    
+
+
+    
+    
