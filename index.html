@@ -275,7 +275,8 @@ function buildChain(ac) {
   g1.gain.value = g2.gain.value = g3.gain.value = g4.gain.value = 0.5;
   sp.connect(g1, 0); sp.connect(g2, 1); g1.connect(mid); g2.connect(mid);
   sp.connect(g3, 0); sp.connect(invR, 1); invR.connect(g4); g3.connect(side); g4.connect(side);
-
+  const dcCut = ac.createBiquadFilter(); dcCut.type = 'highpass'; dcCut.frequency.value = 24; dcCut.Q.value = 0.707;
+  
   const pLow = ac.createBiquadFilter(); pLow.type = 'lowshelf'; pLow.frequency.value = 62;
   const pDip = ac.createBiquadFilter(); pDip.type = 'peaking'; pDip.frequency.value = 230; pDip.Q.value = 1.2;
   const vBox = ac.createBiquadFilter(); vBox.type = 'peaking'; vBox.frequency.value = 340; vBox.Q.value = 1.4;
@@ -362,9 +363,9 @@ function buildChain(ac) {
   
 
 
-  const tClip = ac.createWaveShaper(); tClip.oversample = '2x';
+  const tClip = ac.createWaveShaper(); tClip.oversample = '4x';
   const tcArr = new Float32Array(2048);
-  for (let i = 0; i < 2048; i++) { const x = (i * 2) / 2048 - 1; tcArr[i] = Math.tanh(x * 1.15) / Math.tanh(1.15); }
+  for (let i = 0; i < 2048; i++) { const x = (i * 2) / 2048 - 1; tcArr[i] = Math.tanh(x * 1.05) / Math.tanh(1.05); }
   tClip.curve = tcArr;
 
   const softLim = ac.createDynamicsCompressor();
@@ -387,7 +388,8 @@ function buildChain(ac) {
   outCeiling.connect(monoSum); monoSum.connect(monoMerger, 0, 0); monoSum.connect(monoMerger, 0, 1);
   monoMerger.connect(monoPass); monoPass.connect(wetGain);
 
-  input.connect(dryGain); input.connect(preGain); preGain.connect(sp);
+  input.connect(dryGain); input.connect(preGain); preGain.connect(dcCut); dcCut.connect(sp);
+  
   const out = ac.createGain(); dryGain.connect(out); wetGain.connect(out);
   return {
     input, out, dryGain, wetGain, pLow, pDip, subHarm, vBox, vSh, vAir, midOpto,
