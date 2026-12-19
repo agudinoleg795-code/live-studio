@@ -79,22 +79,22 @@
     .hw-btn.ab-btn.bypass { background:#3f2810; color:#fff; }
     .hw-btn.auto-btn { border-color:var(--amber); color:#fbbf24; }
     .hw-btn.preset.active { border-color:var(--cyan); background:#172a3a; color:#fff; }
-    .modules-rack { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; }
-@media (min-width:540px) { .modules-rack { grid-template-columns:repeat(5,1fr); } }
+    .modules-rack { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+@media (min-width:540px) { .modules-rack { grid-template-columns:repeat(6,1fr); } }
 .module-unit {
   position:relative; background:linear-gradient(180deg,#353941 0%,#1c1e23 55%,#14161a 100%);
   border:1px solid #4b505a; border-radius:8px; padding:7px 4px 6px;
   display:flex; flex-direction:column; align-items:center;
 }
 .module-plate-top { background:#121417; border:1px solid #3c4049; border-radius:4px; padding:2px 6px; margin-bottom:5px; font-size:9px; font-weight:800; letter-spacing:0.5px; color:#e5e7eb; }
-.knob-wrap { position:relative; width:64px; height:64px; display:flex; align-items:center; justify-content:center; }
+.knob-wrap { position:relative; width:52px; height:52px; display:flex; align-items:center; justify-content:center; }
 .knob-ring {
   position:absolute; inset:0; border-radius:50%; pointer-events:none;
   background:conic-gradient(from 225deg, var(--ring-color,#ff9d2e) calc(var(--pct,50)*2.7deg), #262a33 0);
   -webkit-mask:radial-gradient(transparent 62%, #000 64%); mask:radial-gradient(transparent 62%, #000 64%);
 }
 .knob-cap {
-  position:relative; width:42px; height:42px; border-radius:50%; pointer-events:none;
+  position:relative; width:34px; height:34px; border-radius:50%; pointer-events:none;
   background:radial-gradient(circle at 35% 30%, #6b7280, #272a30 65%, #111317 100%);
   border:2px solid #181a1e; transform:rotate(calc(-135deg + var(--pct,50)*2.7deg));
 }
@@ -188,13 +188,14 @@ const MODULES = [
   { id:'width', name:'SIDE WIDTH', desc:'Объём инструментов', color:'#a855f7', val:50 },
   { id:'mono', name:'BASS MONO', desc:'Сборка баса в центр', color:'#ff9d2e', val:65 },
   { id:'drums', name:'DRUM PUNCH', desc:'Плотность и атака барабанов', color:'#f97316', val:65 },
-  { id:'amp', name:'AMP & CAB', desc:'Кабинет 4x12 и анти-каша гитар', color:'#ec4899', val:60 }
+  { id:'amp', name:'AMP & CAB', desc:'Кабинет 4x12 и анти-каша гитар', color:'#ec4899', val:60 },
+  { id:'body', name:'NY BODY', desc:'Плотность и тело (параллель)', color:'#ff9d2e', val:30 },
     
 ];
 const PRESETS = {
-  live:{pultec:55,neve:45,vocal:75,ssl:50,air:45,limit:55,width:50,mono:65,drums:65,amp:60},
-  stream:{pultec:45,neve:35,vocal:80,ssl:60,air:55,limit:70,width:45,mono:75,drums:45,amp:40},
-  rock:{pultec:70,neve:65,vocal:70,ssl:72,air:50,limit:78,width:62,mono:80,drums:85,amp:85}
+  live:{pultec:55,neve:45,vocal:75,ssl:50,air:45,limit:55,width:50,mono:65,drums:65,amp:60,body:35},
+  stream:{pultec:45,neve:35,vocal:80,ssl:60,air:55,limit:70,width:45,mono:75,drums:45,amp:40,body:25},
+  rock:{pultec:70,neve:65,vocal:70,ssl:72,air:50,limit:78,width:62,mono:80,drums:85,amp:85,body:55}
 };
 const state = {
   params: Object.fromEntries(MODULES.map(m => [m.id, m.val])),
@@ -443,7 +444,8 @@ function applyDSPParams(ch) {
   ch.drumSnap.gain.value = dr * (inst ? 1.8 : 2.2);
   if (ch.cymbalAir) ch.cymbalAir.gain.value = dr * (inst ? 1.1 : 1.4);
   ch.ssl.threshold.value = -12 - sl * 9 - dr * 4.0;
-  ch.nyMix.gain.value = (sl * 0.16) + (dr * (inst ? 0.36 : 0.42));
+  ch.nyMix.gain.value = ((p.body ?? 30) / 100) * (inst ? 0.65 : 0.55);
+  
   if (ch.drumRoomGain) ch.drumRoomGain.gain.value = dr * (inst ? 0.18 : 0.22);
 
   const am = (p.amp ?? 30) / 100;
@@ -517,12 +519,12 @@ const relAB = () => { clearTimeout(abTimer); state.abBypass = abHeld ? false : !
 abBtn.onpointerup = relAB; abBtn.onpointercancel = relAB;
 
 const CLEAN_PRESETS = {
-  live:   { pultec: 36, neve: 32, vocal: 44, ssl: 38, air: 32, limit: 42, width: 34, mono: 58, drums: 48, amp: 24 },
-  stream: { pultec: 30, neve: 24, vocal: 52, ssl: 46, air: 38, limit: 50, width: 36, mono: 64, drums: 44, amp: 18 },
-  rock:   { pultec: 44, neve: 42, vocal: 40, ssl: 44, air: 30, limit: 46, width: 42, mono: 60, drums: 58, amp: 36 },
-  analog: { pultec: 36, neve: 32, vocal: 44, ssl: 38, air: 32, limit: 42, width: 34, mono: 58, drums: 48, amp: 24 },
-  radio:  { pultec: 30, neve: 24, vocal: 52, ssl: 46, air: 38, limit: 50, width: 36, mono: 64, drums: 44, amp: 18 },
-  stage:  { pultec: 44, neve: 42, vocal: 40, ssl: 44, air: 30, limit: 46, width: 42, mono: 60, drums: 58, amp: 36 }
+  live:   { pultec: 36, neve: 32, vocal: 44, ssl: 38, air: 32, limit: 42, width: 34, mono: 58, drums: 48, amp: 24,body:35 },
+  stream: { pultec: 30, neve: 24, vocal: 52, ssl: 46, air: 38, limit: 50, width: 36, mono: 64, drums: 44, amp: 18,body:25 },
+  rock:   { pultec: 44, neve: 42, vocal: 40, ssl: 44, air: 30, limit: 46, width: 42, mono: 60, drums: 58, amp: 36,body:50 },
+  analog: { pultec: 36, neve: 32, vocal: 44, ssl: 38, air: 32, limit: 42, width: 34, mono: 58, drums: 48, amp: 24,body:35 },
+  radio:  { pultec: 30, neve: 24, vocal: 52, ssl: 46, air: 38, limit: 50, width: 36, mono: 64, drums: 44, amp: 18,body:25 },
+  stage:  { pultec: 44, neve: 42, vocal: 40, ssl: 44, air: 30, limit: 46, width: 42, mono: 60, drums: 58, amp: 36,body:50 }
 };
 
 if (typeof PRESETS !== 'undefined') Object.assign(PRESETS, CLEAN_PRESETS);
@@ -584,7 +586,9 @@ document.getElementById('autoBtn').onclick = async () => {
       width:  cl(34 + (0.38 - m.stereoRatio) * 38),
       mono:   cl(56 + (m.lowR - 1.15) * 22),
       drums:  cl((46 + (m.crest - 4.0) * 4.5) * loudFactor),
-      amp:    cl(24 * loudFactor)
+      amp:    cl(24 * loudFactor),
+      body:  cl((32 + (m.crest - 4.0) * 5.0) * loudFactor)
+      
     });
 
   } catch (e) { applyPreset(CLEAN_PRESETS.live); }
