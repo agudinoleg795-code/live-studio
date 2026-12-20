@@ -446,8 +446,8 @@ function applyDSPParams(ch) {
   if (ch.tomBody) ch.tomBody.gain.value = dr * (inst ? 3.0 : 3.4);
   ch.drumPunch.gain.value = dr * (inst ? 3.5 : 4.1);
   if (ch.snareCrack) ch.snareCrack.gain.value = dr * (inst ? 2.6 : 3.2);
-  ch.drumSnap.gain.value = dr * (inst ? 1.8 : 2.2);
-  if (ch.cymbalAir) ch.cymbalAir.gain.value = dr * 4.2;
+  ch.drumSnap.gain.value = dr * (inst ? 3.5 : 4.0);
+  if (ch.cymbalAir) ch.cymbalAir.gain.value = dr * 5.8;
   
   ch.ssl.threshold.value = -12 - sl * 9 - dr * 4.0;
   ch.nyMix.gain.value = ((p.body ?? 30) / 100) * (inst ? 0.65 : 0.55);
