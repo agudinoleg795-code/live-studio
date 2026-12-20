@@ -317,9 +317,9 @@ function buildChain(ac) {
   const roomMix = ac.createGain(); roomMix.gain.value = 0.06;
   
   const width = ac.createGain();
-  const ampLow = ac.createBiquadFilter(); ampLow.type = 'peaking'; ampLow.frequency.value = 145; ampLow.Q.value = 1.2;
-  const ampBox = ac.createBiquadFilter(); ampBox.type = 'peaking'; ampBox.frequency.value = 430; ampBox.Q.value = 1.4;
-  const ampFizz = ac.createBiquadFilter(); ampFizz.type = 'peaking'; ampFizz.frequency.value = 3600; ampFizz.Q.value = 1.3;
+  const ampLow = ac.createBiquadFilter(); ampLow.type = 'peaking'; ampLow.frequency.value = 215; ampLow.Q.value = 1.0;
+  const ampBox = ac.createBiquadFilter(); ampBox.type = 'peaking'; ampBox.frequency.value = 360; ampBox.Q.value = 1.8;
+  const ampFizz = ac.createBiquadFilter(); ampFizz.type = 'peaking'; ampFizz.frequency.value = 5100; ampFizz.Q.value = 1.6;
   const ampSat = ac.createWaveShaper(); ampSat.curve = makeCurve(0.15, 'tube');
 
   side.connect(bMono); bMono.connect(tapeBump); tapeBump.connect(cabRes); cabRes.connect(cabGrit);
