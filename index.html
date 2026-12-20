@@ -226,18 +226,20 @@ let ctx = null, sourceNode = null, dsp = null, analyser = null;
 function makeCurve(amt, mode = 'tube') {
   const n = 44100, c = new Float32Array(n);
   if (mode === 'soft') {
-    const drive = 1.45, norm = Math.tanh(drive);
-    for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; c[i] = (Math.tanh(x * drive) / norm) * 0.89; }
+    const drive = 1.25, norm = Math.tanh(drive);
+    for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; c[i] = (Math.tanh(x * drive) / norm) * 0.92; }
     return c;
   }
-  const drive = 1 + amt * 3.5;
+  const drive = 1 + amt * 1.35;
+  const norm = Math.tanh(drive);
   for (let i = 0; i < n; i++) {
     const x = (i * 2) / n - 1;
-    const asym = x >= 0 ? Math.tanh(x * drive) : Math.tanh(x * drive * 0.8) * 1.07;
-    c[i] = asym / Math.tanh(drive);
+    c[i] = Math.tanh(x * drive) / norm;
   }
   return c;
 }
+    
+
 function makeStudioIR(ac) {
   const len = Math.floor(ac.sampleRate * 0.18), ir = ac.createBuffer(2, len, ac.sampleRate);
   for (let ch = 0; ch < 2; ch++) {
@@ -287,7 +289,8 @@ function buildChain(ac) {
   midOpto.attack.value = 0.025; midOpto.release.value = 0.18;
 
   const subLp = ac.createBiquadFilter(); subLp.type = 'lowpass'; subLp.frequency.value = 95;
-  const subSat = ac.createWaveShaper(); subSat.curve = makeCurve(0.25, 'tube');
+  const subSat = ac.createWaveShaper(); subSat.curve = makeCurve(0.25, 'tube');subSat.oversample = '4x';
+    
   const subBp = ac.createBiquadFilter(); subBp.type = 'bandpass'; subBp.frequency.value = 130; subBp.Q.value = 1.2;
   const subHarm = ac.createGain(); subHarm.gain.value = 0.12;
 
@@ -300,7 +303,7 @@ function buildChain(ac) {
   const cabGrit = ac.createBiquadFilter(); cabGrit.type = 'peaking'; cabGrit.frequency.value = 1450; cabGrit.Q.value = 1.2;
   const cabFizz = ac.createBiquadFilter(); cabFizz.type = 'peaking'; cabFizz.frequency.value = 5600; cabFizz.Q.value = 1.4;
   const sidePocket = ac.createBiquadFilter(); sidePocket.type = 'peaking'; sidePocket.frequency.value = 2600; sidePocket.Q.value = 1.2;
-  const neve = ac.createWaveShaper(); neve.curve = makeCurve(0.2, 'tube'); neve.oversample = '2x';
+  const neve = ac.createWaveShaper(); neve.curve = makeCurve(0.2, 'tube'); neve.oversample = '4x';
   const tapeRoll = ac.createBiquadFilter(); tapeRoll.type = 'lowpass'; tapeRoll.frequency.value = 16500;
   const air = ac.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 11800;
   const air3D = ac.createBiquadFilter(); air3D.type = 'highshelf'; air3D.frequency.value = 4200;
@@ -320,7 +323,8 @@ function buildChain(ac) {
   const ampLow = ac.createBiquadFilter(); ampLow.type = 'peaking'; ampLow.frequency.value = 145; ampLow.Q.value = 1.2;
   const ampBox = ac.createBiquadFilter(); ampBox.type = 'peaking'; ampBox.frequency.value = 430; ampBox.Q.value = 1.4;
   const ampFizz = ac.createBiquadFilter(); ampFizz.type = 'peaking'; ampFizz.frequency.value = 3600; ampFizz.Q.value = 1.3;
-  const ampSat = ac.createWaveShaper(); ampSat.curve = makeCurve(0.15, 'tube');
+  const ampSat = ac.createWaveShaper(); ampSat.curve = makeCurve(0.15, 'tube');• ampSat.oversample = '4x';
+    
 
   side.connect(bMono); bMono.connect(tapeBump); tapeBump.connect(cabRes); cabRes.connect(cabGrit);
   cabGrit.connect(cabFizz); cabFizz.connect(sidePocket); sidePocket.connect(neve);
@@ -352,7 +356,8 @@ function buildChain(ac) {
   const nyLp = ac.createBiquadFilter(); nyLp.type = 'lowpass'; nyLp.frequency.value = 4500;
   const nyComp = ac.createDynamicsCompressor();
   nyComp.threshold.value = -24; nyComp.knee.value = 5; nyComp.ratio.value = 7.5; nyComp.attack.value = 0.034; nyComp.release.value = 0.085;
-  const nySat = ac.createWaveShaper(); nySat.curve = makeCurve(0.22, 'tube');
+  const nySat = ac.createWaveShaper(); nySat.curve = makeCurve(0.22, 'tube');• nySat.oversample = '4x';
+    
   const nyMix = ac.createGain(); nyMix.gain.value = 0.18;
 
   const drumRoomDelay = ac.createDelay(0.05); drumRoomDelay.delayTime.value = 0.019;
@@ -369,7 +374,7 @@ function buildChain(ac) {
   tClip.curve = tcArr;
 
   const softLim = ac.createDynamicsCompressor();
-  softLim.threshold.value = -1.8; softLim.knee.value = 4; softLim.ratio.value = 16; softLim.attack.value = 0.002; softLim.release.value = 0.08;
+  softLim.threshold.value = -2.5; softLim.knee.value = 4; softLim.ratio.value = 16; softLim.attack.value = 0.002; softLim.release.value = 0.08;
   const outCeiling = ac.createGain(); outCeiling.gain.value = 0.89;
   const monoMerger = ac.createChannelMerger(2), monoSum = ac.createGain(); monoSum.gain.value = 0.5;
   const stereoPass = ac.createGain(), monoPass = ac.createGain(); monoPass.gain.value = 0;
