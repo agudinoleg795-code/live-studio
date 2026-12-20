@@ -230,10 +230,10 @@ function makeCurve(amt, mode = 'tube') {
     for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; c[i] = (Math.tanh(x * drive) / norm) * 0.89; }
     return c;
   }
-  const drive = 1 + amt * 3.5;
+  const drive = 1 + amt * 1.2;
   for (let i = 0; i < n; i++) {
     const x = (i * 2) / n - 1;
-    const asym = x >= 0 ? Math.tanh(x * drive) : Math.tanh(x * drive * 0.8) * 1.07;
+    const asym = x >= 0 ? Math.tanh(x * drive) : Math.tanh(x * drive * 0.8) * 1.0;
     c[i] = asym / Math.tanh(drive);
   }
   return c;
@@ -268,7 +268,7 @@ function makeStudioIR(ac) {
   
 function buildChain(ac) {
   const input = ac.createGain(), dryGain = ac.createGain(), wetGain = ac.createGain();
-  const preGain = ac.createGain(); preGain.gain.value = 0.52;
+  const preGain = ac.createGain(); preGain.gain.value = 0.38;
   const sp = ac.createChannelSplitter(2), mid = ac.createGain(), side = ac.createGain();
   const invR = ac.createGain(); invR.gain.value = -1;
   const g1 = ac.createGain(), g2 = ac.createGain(), g3 = ac.createGain(), g4 = ac.createGain();
