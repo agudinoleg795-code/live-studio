@@ -227,7 +227,8 @@ function makeCurve(amt, mode = 'tube') {
   const n = 44100, c = new Float32Array(n);
   if (mode === 'soft') {
     const drive = 1.25, norm = Math.tanh(drive);
-    for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; c[i] = (Math.tanh(x * drive) / norm) * 0.92; }
+       for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; c[i] = (Math.tanh(x * drive) / norm) * 0.92; }
+            
     return c;
   }
   const drive = 1 + amt * 1.35;
