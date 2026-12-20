@@ -342,7 +342,7 @@ function buildChain(ac) {
   const drumPunch = ac.createBiquadFilter(); drumPunch.type = 'peaking'; drumPunch.frequency.value = 205; drumPunch.Q.value = 1.4;
   const snareCrack = ac.createBiquadFilter(); snareCrack.type = 'peaking'; snareCrack.frequency.value = 1950; snareCrack.Q.value = 1.3;
   const drumSnap = ac.createBiquadFilter(); drumSnap.type = 'peaking'; drumSnap.frequency.value = 4400; drumSnap.Q.value = 0.8;
-  const cymbalAir = ac.createBiquadFilter(); cymbalAir.type = 'peaking'; cymbalAir.frequency.value = 8500; cymbalAir.Q.value = 1.4;
+  const cymbalAir = ac.createBiquadFilter(); cymbalAir.type = 'highshelf'; cymbalAir.frequency.value = 8500; cymbalAir.Q.value = 1.4;
   
 
   const tapeSmooth = ac.createBiquadFilter(); tapeSmooth.type = 'lowpass'; tapeSmooth.frequency.value = 15200; tapeSmooth.Q.value = 0.6;
